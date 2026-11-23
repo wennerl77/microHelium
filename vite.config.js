@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
-    const vitePort = Number(env.VITE_PORT || process.env.VITE_PORT || 5173);
+    const vitePort = Number(env.VITE_PORT || process.env.VITE_PORT || 5174);
 
     return {
         plugins: [
@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
         },
         server: {
             host: '0.0.0.0',
-            port: 5173,
+            port: 5174,
             strictPort: true,
             origin: `http://localhost:${vitePort}`,
             cors: true,
@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => {
             },
             hmr: {
                 host: 'localhost',
-                port: 5173,
+                port: 5174,
                 clientPort: vitePort,
             },
             watch: {

@@ -39,7 +39,7 @@ class SecurityHeaders
      * Must match `server.port` in vite.config.js, which sets strictPort so
      * the dev server refuses to move off it.
      */
-    private const VITE_DEV_PORT = 5173;
+    private const VITE_DEV_PORT = 5174;
 
     public function handle(Request $request, Closure $next): Response
     {
