@@ -1,8 +1,9 @@
 # Renderização Única Obrigatória em HTML + CSS (Prova, Treino e Banco)
 
 **Slug:** `03-unified-html-statement-rendering`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-24
+**Reviewed:** 2026-11-24
 
 ---
 
