@@ -1,7 +1,7 @@
 # Upload e Entrega Segura de Imagens (`ProblemAssetController`)
 
 **Slug:** `02-problem-asset-upload-and-delivery`
-**Status:** `todo`
+**Status:** `in-progress`
 **Created:** 2026-11-24
 
 ---
