@@ -16,6 +16,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JudgeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PrintRequestController;
+use App\Http\Controllers\ProblemAssetController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
@@ -65,6 +66,8 @@ Route::get('/exercises', [ProblemController::class, 'index'])->middleware('auth'
 Route::get('/exercise/{problem}', [ProblemController::class, 'show'])->middleware('auth')->name('exercise.show');
 
 Route::get('/exercise/{problem}/enunciado', [ProblemController::class, 'statement'])->middleware('auth')->name('exercise.statement');
+
+Route::get('/problem-assets/{uuid}', [ProblemAssetController::class, 'show'])->middleware('auth')->name('problem-assets.show');
 
 // Scoreboard
 Route::get('/scoreboard', [ScoreboardController::class, 'index'])->middleware('auth')->name('scoreboard');
@@ -336,6 +339,8 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/polygon/{exerciseId}', function ($exerciseId) {
         return view('backend.polygon.workspace', compact('exerciseId'));
     })->whereNumber('exerciseId')->name('backend.polygon.workspace');
+
+    Route::post('/problem-assets', [ProblemAssetController::class, 'store'])->name('backend.problem-assets.store');
 
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->name('backend.users');
