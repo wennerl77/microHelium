@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Statements\StatementSanitizer;
 use Helium\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,8 +44,13 @@ class ProblemStatement extends Model
             return '';
         }
 
+        $sanitized = app(StatementSanitizer::class)->sanitizeHtml($html);
+        if ($sanitized === '') {
+            return '';
+        }
+
         // Garante espaço entre tags de bloco antes de remover marcação HTML.
-        $spaced = preg_replace('/<\/(?:p|div|section|article|h[1-6]|li|tr|blockquote|pre)>|<br\s*\/?>/iu', ' ', $html) ?? $html;
+        $spaced = preg_replace('/<\/(?:p|div|section|article|h[1-6]|li|tr|blockquote|pre)>|<br\s*\/?>/iu', ' ', $sanitized) ?? $sanitized;
         $text = strip_tags($spaced);
         $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $normalized = trim(preg_replace('/\s+/u', ' ', $decoded) ?? $decoded);
