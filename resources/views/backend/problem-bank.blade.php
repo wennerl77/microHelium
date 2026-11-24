@@ -68,7 +68,11 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="font-medium text-foreground">{{ $problem->name }}</div>
-                            <div class="text-xs text-muted-foreground truncate max-w-xs">{{ Str::limit($problem->description, 60) }}</div>
+                            @php
+                                $bankSummary = $problem->statement?->plainSummary(60)
+                                    ?: Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $problem->description)) ?? ''), 60);
+                            @endphp
+                            <div class="text-xs text-muted-foreground truncate max-w-xs">{{ $bankSummary }}</div>
                         </td>
                         <td class="px-4 py-3">
                             @php
@@ -210,16 +214,48 @@ for (const event of ['pageshow', 'popstate']) window.addEventListener(event, () 
     applyProblemFilters();
 });
 
+let modalStyleSheet = null;
+
+function applyModalStatementCss(cssText) {
+    if (typeof CSSStyleSheet === 'undefined' || !Array.isArray(document.adoptedStyleSheets)) {
+        return;
+    }
+    const trimmed = (cssText || '').trim();
+    if (!trimmed) {
+        if (modalStyleSheet) {
+            document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== modalStyleSheet);
+        }
+        return;
+    }
+    try {
+        if (!modalStyleSheet) {
+            modalStyleSheet = new CSSStyleSheet();
+        }
+        modalStyleSheet.replaceSync(trimmed);
+        if (!document.adoptedStyleSheets.includes(modalStyleSheet)) {
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, modalStyleSheet];
+        }
+    } catch {
+        // Ignora CSS inválido no preview.
+    }
+}
+
 function viewProblem(id) {
     const problem = problems.find(p => p.id === id);
     if (!problem) return;
+
+    applyModalStatementCss(problem.statement_css);
+
+    const statementMarkup = problem.statement_html
+        ? `<div class="problem-statement-html text-sm bg-muted/50 p-4 rounded">${problem.statement_html}</div>`
+        : `<div class="problem-statement-html text-sm text-muted-foreground whitespace-pre-wrap bg-muted/50 p-4 rounded">${escapeHtml(problem.description)}</div>`;
 
     document.getElementById('modalTitle').textContent = problem.code + ' - ' + problem.name;
     document.getElementById('modalContent').innerHTML = `
         <div class="space-y-4">
             <div>
                 <h4 class="font-semibold text-foreground mb-2">Descrição</h4>
-                <div class="text-sm text-muted-foreground whitespace-pre-wrap bg-muted/50 p-4 rounded">${escapeHtml(problem.description)}</div>
+                ${statementMarkup}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -255,6 +291,7 @@ function viewProblem(id) {
 }
 
 function closeModal() {
+    applyModalStatementCss('');
     document.getElementById('problemModal').classList.add('hidden');
     document.getElementById('problemModal').classList.remove('flex');
 }
