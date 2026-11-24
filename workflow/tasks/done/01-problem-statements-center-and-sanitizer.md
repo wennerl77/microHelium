@@ -1,8 +1,9 @@
 # Centro Único de Enunciados (`problem_statements`) e Sanitizador HTML/CSS
 
 **Slug:** `01-problem-statements-center-and-sanitizer`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-24
+**Reviewed:** 2026-11-24
 
 ---
 
