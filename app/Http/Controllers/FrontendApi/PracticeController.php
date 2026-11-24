@@ -8,10 +8,12 @@ use App\Models\CurriculumOutcome;
 use App\Models\Language;
 use App\Models\PracticePublication;
 use App\Models\Problem;
+use App\Models\ProblemStatement;
 use App\Models\Run;
 use App\Services\Practice\JudgeExecutorHealth;
 use App\Services\Practice\PracticeContest;
 use App\Services\RunSubmissionService;
+use App\Services\Statements\StatementSanitizer;
 use App\Support\IdempotencyStore;
 use App\Support\SourceText;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +50,7 @@ class PracticeController extends Controller
         private PracticeContest $practiceContest,
         private JudgeExecutorHealth $executor,
         private RunSubmissionService $submissions,
+        private StatementSanitizer $statementSanitizer,
     ) {}
 
     /**
@@ -70,6 +73,7 @@ class PracticeController extends Controller
         $query = PracticePublication::query()
             ->active()
             ->join('problem_bank', 'problem_bank.id', '=', 'practice_publications.problem_bank_id')
+            ->leftJoin('problem_statements', 'problem_statements.id', '=', 'problem_bank.statement_id')
             ->join('problems', 'problems.id', '=', 'practice_publications.problem_id')
             ->where('problems.contest_id', $contest->id)
             ->select([
@@ -81,6 +85,7 @@ class PracticeController extends Controller
                 // is an internal uniqueness token (see PracticePublisher).
                 'problem_bank.code as short_name',
                 'problem_bank.description',
+                'problem_statements.html as statement_html',
                 'problem_bank.tags',
             ])
             // Stable ordering: name is what a reader scans by, and the
@@ -125,7 +130,10 @@ class PracticeController extends Controller
             'id' => (int) $row->problem_id,
             'short_name' => (string) ($row->getAttribute('short_name') ?: 'P'.$row->problem_id),
             'name' => (string) $row->getAttribute('name'),
-            'summary' => $this->summary($row->getAttribute('description')),
+            'summary' => $this->summary(
+                $row->getAttribute('statement_html'),
+                $row->getAttribute('description'),
+            ),
             'tags' => $this->tags($row->getAttribute('tags')),
             'skills' => $skillCodes[(int) $row->problem_bank_id] ?? [],
             'solved' => in_array((int) $row->problem_id, $solved, true),
@@ -155,8 +163,15 @@ class PracticeController extends Controller
         }
 
         $snapshot = $publication->problem;
+        $snapshot->loadMissing('statement');
         $bank = $publication->problemBank;
+        $bank->loadMissing('statement');
         $contest = $snapshot->contest;
+
+        $statement = $snapshot->statement ?? $bank->statement;
+        $sanitizedStatement = $statement
+            ? $this->statementSanitizer->sanitize($statement->html, $statement->css)
+            : ['html' => '', 'css' => ''];
 
         $user = $request->user();
         $unavailableReason = $this->submitUnavailableReason($user);
@@ -167,6 +182,8 @@ class PracticeController extends Controller
                 'short_name' => (string) ($bank->code ?: 'P'.$bank->id),
                 'name' => (string) $snapshot->name,
                 'statement' => (string) $snapshot->description,
+                'statement_html' => $sanitizedStatement['html'],
+                'statement_css' => $sanitizedStatement['css'],
                 'examples' => $this->examples($bank),
                 // Issue #396. Metadado de catálogo, não enunciado: mostra as
                 // associações atuais do banco, não as do snapshot publicado.
@@ -499,11 +516,18 @@ class PracticeController extends Controller
         return [['input' => $input, 'output' => $output]];
     }
 
-    private function summary(?string $description): string
+    private function summary(?string $statementHtml, ?string $description): string
     {
-        $text = trim(preg_replace('/\s+/u', ' ', (string) $description));
+        if (is_string($statementHtml) && trim($statementHtml) !== '') {
+            $summary = (new ProblemStatement(['html' => $statementHtml]))->plainSummary(180);
+            if ($summary !== '') {
+                return $summary;
+            }
+        }
 
-        return Str::limit($text, 180);
+        $plain = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $description)) ?? '');
+
+        return Str::limit($plain, 180);
     }
 
     private function tags($tags): array

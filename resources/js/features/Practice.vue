@@ -6,6 +6,7 @@ import { dateTime, localUrl } from './api.js';
 import FeatureState from './FeatureState.vue';
 import FeaturePager from './FeaturePager.vue';
 import FieldError from './FieldError.vue';
+import ProblemStatementView from '../components/ProblemStatementView.vue';
 const props = defineProps({ mode: { default: 'library' }, problemId: String });
 const endpoint = props.mode === 'history' ? '/api/frontend/practice/history' : props.mode === 'problem' ? `/api/frontend/practice/problems/${encodeURIComponent(props.problemId)}` : '/api/frontend/practice/problems';
 const { data, loading, error, busy, notice, actionError, load, filter, act, query } = useFeature(endpoint);
@@ -72,7 +73,7 @@ watch(() => query.q, value => { search.value = value || ''; });
                 <FeaturePager :meta="data.meta" :loading="loading" @page="filter({ page: $event })" />
             </template>
             <template v-else-if="data.problem">
-                <article class="surface feature-panel feature-statement"><p class="eyebrow">{{ data.problem.short_name }}</p><h2>{{ data.problem.name }}</h2><p class="feature-help">Tempo: {{ data.problem.time_limit_ms }} ms · Memória: {{ data.problem.memory_limit_mb }} MB</p><div class="feature-prose">{{ data.problem.statement }}</div>
+                <article class="surface feature-panel feature-statement"><p class="eyebrow">{{ data.problem.short_name }}</p><h2>{{ data.problem.name }}</h2><p class="feature-help">Tempo: {{ data.problem.time_limit_ms }} ms · Memória: {{ data.problem.memory_limit_mb }} MB</p><ProblemStatementView :html="data.problem.statement_html || ''" :css="data.problem.statement_css || ''" :fallback="data.problem.statement || ''" />
                     <section v-if="data.problem.skills?.length"><h3>Habilidades de currículo</h3><ul><li v-for="skill in data.problem.skills" :key="skill.id"><a :href="`/practice?skill=${encodeURIComponent(skill.code)}`" class="feature-badge">{{ skill.code }}<span class="sr-only">: ver problemas desta habilidade</span></a> {{ skill.text }} <span class="feature-help">({{ [skill.framework.name, skill.stage, skill.axis].filter(Boolean).join(' · ') }})</span></li></ul></section>
                     <section v-for="(example, index) in data.problem.examples" :key="index"><h3>Exemplo {{ index + 1 }}</h3><div class="feature-grid"><div><h4>Entrada</h4><pre>{{ example.input }}</pre></div><div><h4>Saída</h4><pre>{{ example.output }}</pre></div></div></section>
                 </article>
