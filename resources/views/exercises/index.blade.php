@@ -83,8 +83,12 @@
                             <a href="{{ route('exercise.show', $problem) }}" class="font-semibold text-foreground hover:text-primary transition-colors">
                                 {{ $problem->name }}
                             </a>
-                            @if($problem->description)
-                            <p class="text-sm text-muted-foreground mt-1">{{ Str::limit($problem->description, 80) }}</p>
+                            @php
+                                $problemSummary = $problem->statement?->plainSummary(80)
+                                    ?: ($problem->description ? Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags($problem->description)) ?? ''), 80) : '');
+                            @endphp
+                            @if($problemSummary !== '')
+                            <p class="text-sm text-muted-foreground mt-1">{{ $problemSummary }}</p>
                             @endif
                         </td>
                         <td class="px-4 py-4 text-sm text-muted-foreground">

@@ -68,7 +68,7 @@ class ProblemController extends Controller
         }
 
         $problems = ($contest && ! $notStartedYet)
-            ? $contest->problems()->orderBy('short_name')->get()
+            ? $contest->problems()->with('statement')->orderBy('short_name')->get()
             : collect();
 
         $solvedProblemIds = collect();
@@ -95,6 +95,8 @@ class ProblemController extends Controller
             return redirect()->route('exercises')
                 ->with('error', __('A prova ainda não começou. As questões serão liberadas no horário de início.'));
         }
+
+        $problem->loadMissing('statement');
 
         // Issue #137: a problem imported from a BOCA package has its real
         // statement in description/, not in the plain-text `description`

@@ -15,15 +15,15 @@
                  path led to "o enunciado ainda não foi disponibilizado" with the PDF already on the server.
                  When both exist they are both shown: the text is the summary, the file is the document. --}}
             <section><h2 class="text-lg font-semibold mb-3">{{ __('Enunciado') }}</h2>
-                @if($problem->description)
-                <div class="reading-content whitespace-pre-wrap break-words">{{ $problem->description }}</div>
+                @if($problem->statement || $problem->description)
+                <x-problem-statement :statement="$problem->statement" :fallback="$problem->description" class="reading-content" />
                 @elseif(! $hasStatementFile)
                 <div class="reading-content">{{ __('O enunciado ainda não foi disponibilizado.') }}</div>
                 @endif
                 @if($hasStatementFile)
                 <div class="mt-4 rounded-xl border border-border p-4 flex flex-wrap items-center justify-between gap-3">
                     @if($statementReleased)
-                    <p class="text-sm text-muted-foreground">{{ $problem->description ? __('Enunciado oficial em arquivo — o texto acima é apenas um resumo.') : __('Enunciado oficial em arquivo.') }}</p>
+                    <p class="text-sm text-muted-foreground">{{ ($problem->statement || $problem->description) ? __('Enunciado oficial em arquivo — o texto acima é apenas um resumo.') : __('Enunciado oficial em arquivo.') }}</p>
                     <a href="{{ route('exercise.statement', $problem) }}" target="_blank" rel="noopener" class="button-secondary">{{ __('Abrir enunciado completo') }} →</a>
                     @else
                     <p class="text-sm text-muted-foreground">{{ __('O enunciado completo será liberado no início da prova.') }}</p>
