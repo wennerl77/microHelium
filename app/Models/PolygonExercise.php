@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasProblemStatement;
 use Database\Factories\PolygonExerciseFactory;
 use Helium\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -11,14 +12,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PolygonExercise extends Model
 {
-    use HasFactory;
+    use HasFactory, HasProblemStatement;
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_GENERATED = 'generated';
+
     public const STATUS_CALIBRATED = 'calibrated';
+
     public const STATUS_PUBLISHED = 'published';
 
     protected $fillable = [
+        'statement_id',
         'contest_id',
         'name',
         'short_name',

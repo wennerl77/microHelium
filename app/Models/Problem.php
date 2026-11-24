@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasProblemStatement;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Problem extends Model
 {
+    use HasFactory, HasProblemStatement, SoftDeletes;
+
     /**
      * Issue #271 -- a ordem em que os problemas de uma prova aparecem.
      *
@@ -40,9 +43,8 @@ class Problem extends Model
             ->orderBy('id');
     }
 
-    use HasFactory, SoftDeletes;
-
     protected $fillable = [
+        'statement_id',
         'contest_id',
         'short_name',
         'name',

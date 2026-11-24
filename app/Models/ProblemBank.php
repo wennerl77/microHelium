@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasProblemStatement;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,11 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProblemBank extends Model
 {
-    use HasFactory;
+    use HasFactory, HasProblemStatement;
 
     protected $table = 'problem_bank';
 
     protected $fillable = [
+        'statement_id',
         'code',
         'name',
         'description',
