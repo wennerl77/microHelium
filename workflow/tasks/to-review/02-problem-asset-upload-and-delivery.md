@@ -1,7 +1,7 @@
 # Upload e Entrega Segura de Imagens (`ProblemAssetController`)
 
 **Slug:** `02-problem-asset-upload-and-delivery`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-24
 
 ---
@@ -21,11 +21,11 @@ Não existe endpoint para upload de imagens de questões no storage privado nem 
 
 ## Acceptance criteria
 
-- [ ] AC-1: Rota `POST /backend/problem-assets` (`backend.problem-assets.store`) aceita imagem válida (máx. 5MB) + `statement_id`, salva em `storage/app/problem-assets/{uuid}.{ext}` e retorna `{ uuid, url, original_name }`.
-- [ ] AC-2: Rota `GET /problem-assets/{uuid}` (`problem-assets.show`) valida acesso: se o `statement_id` pertence a algum `Problem` de competição, aplica a mesma regra de visibilidade/liberação de enunciado do [ProblemController.php](file:///home/wenner/Documents/microHelium/app/Http/Controllers/ProblemController.php) (retornando 403/404 antes da prova); caso contrário, exige usuário autorizado no backend/Polygon.
-- [ ] AC-3: Resposta de entrega inclui `Content-Type` estrito, `X-Content-Type-Options: nosniff` e `Cross-Origin-Resource-Policy: same-origin`.
-- [ ] AC-4: Reutiliza a lógica de autorização existente do `ProblemController` (ou serviço extraído) sem duplicar regras de visibilidade pré-prova.
-- [ ] AC-5: Testes Feature em `tests/Feature/ProblemAssetTest.php` cobrindo upload válido/inválido, acesso autorizado durante a prova e bloqueio antes do início da prova.
+- [x] AC-1: Rota `POST /backend/problem-assets` (`backend.problem-assets.store`) aceita imagem válida (máx. 5MB) + `statement_id`, salva em `storage/app/problem-assets/{uuid}.{ext}` e retorna `{ uuid, url, original_name }`.
+- [x] AC-2: Rota `GET /problem-assets/{uuid}` (`problem-assets.show`) valida acesso: se o `statement_id` pertence a algum `Problem` de competição, aplica a mesma regra de visibilidade/liberação de enunciado do [ProblemController.php](file:///home/wenner/Documents/microHelium/app/Http/Controllers/ProblemController.php) (retornando 403/404 antes da prova); caso contrário, exige usuário autorizado no backend/Polygon.
+- [x] AC-3: Resposta de entrega inclui `Content-Type` estrito, `X-Content-Type-Options: nosniff` e `Cross-Origin-Resource-Policy: same-origin`.
+- [x] AC-4: Reutiliza a lógica de autorização existente do `ProblemController` (ou serviço extraído) sem duplicar regras de visibilidade pré-prova.
+- [x] AC-5: Testes Feature em `tests/Feature/ProblemAssetTest.php` cobrindo upload válido/inválido, acesso autorizado durante a prova e bloqueio antes do início da prova.
 
 ---
 
