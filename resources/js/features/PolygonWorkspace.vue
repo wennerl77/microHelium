@@ -255,70 +255,75 @@
                 </div>
 
                 <div class="grid gap-4" :class="previewMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'">
-                    <!-- Editor Form -->
+                    <!-- Editor HTML + CSS -->
                     <div v-show="previewMode !== 'preview'" class="space-y-4">
                         <div>
-                            <label for="markdown-desc" class="block text-xs font-semibold text-foreground mb-1">
-                                Descrição Geral (Suporta Markdown & Fórmulas $N$)
-                            </label>
-                            <textarea id="markdown-desc"
-                                      v-model="exercise.description"
-                                      rows="8"
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label for="statement-html" class="block text-xs font-semibold text-foreground">
+                                    Enunciado (HTML)
+                                </label>
+                                <div class="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Atalhos de formatação HTML">
+                                    <button type="button" @click="insertHtmlTag('<strong>', '</strong>', 'texto')" title="Negrito"
+                                            class="px-2 py-0.5 text-xs font-bold border border-border rounded bg-background hover:bg-muted">B</button>
+                                    <button type="button" @click="insertHtmlTag('<em>', '</em>', 'texto')" title="Itálico"
+                                            class="px-2 py-0.5 text-xs italic border border-border rounded bg-background hover:bg-muted">I</button>
+                                    <button type="button" @click="insertHtmlTag('<sub>', '</sub>', 'i')" title="Subscrito"
+                                            class="px-2 py-0.5 text-xs border border-border rounded bg-background hover:bg-muted">x<sub>i</sub></button>
+                                    <button type="button" @click="insertHtmlTag('<sup>', '</sup>', '2')" title="Sobrescrito"
+                                            class="px-2 py-0.5 text-xs border border-border rounded bg-background hover:bg-muted">x<sup>2</sup></button>
+                                    <button type="button" @click="insertHtmlTag('<pre><code>\n', '\n</code></pre>', 'código')" title="Bloco de Código"
+                                            class="px-2 py-0.5 text-xs font-mono border border-border rounded bg-background hover:bg-muted">&lt;/&gt;</button>
+                                    <button type="button" @click="insertTableSnippet()" title="Inserir Tabela"
+                                            class="px-2 py-0.5 text-xs border border-border rounded bg-background hover:bg-muted">Tabela</button>
+                                    <span class="h-4 w-px bg-border mx-0.5" aria-hidden="true"></span>
+                                    <button v-for="sym in SPECIAL_SYMBOLS" :key="sym" type="button"
+                                            @click="insertHtmlText(sym)"
+                                            :title="`Inserir ${sym}`"
+                                            class="px-1.5 py-0.5 text-xs font-mono border border-border rounded bg-background hover:bg-muted">{{ sym }}</button>
+                                    <span class="h-4 w-px bg-border mx-0.5" aria-hidden="true"></span>
+                                    <input ref="imageUploadInputRef" type="file"
+                                           accept="image/png,image/jpeg,image/gif,image/webp"
+                                           class="hidden"
+                                           @change="handleImageUpload" />
+                                    <button type="button"
+                                            @click="triggerImageUpload"
+                                            :disabled="uploadingImage"
+                                            class="px-2 py-0.5 text-xs font-medium border border-border rounded bg-background hover:bg-muted disabled:opacity-50">
+                                        {{ uploadingImage ? 'Enviando...' : 'Enviar Imagem' }}
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="statement-html"
+                                      ref="htmlEditorRef"
+                                      v-model="exercise.statement_html"
+                                      rows="12"
                                       class="w-full px-3 py-2 text-sm font-mono border rounded-lg bg-background text-foreground border-input focus:ring-2 focus:ring-ring focus:outline-none leading-relaxed"
-                                      placeholder="# Título do Problema&#10;&#10;Descreva aqui a história ou contexto do problema..."></textarea>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label for="input-desc" class="block text-xs font-semibold text-foreground mb-1">Formato de Entrada</label>
-                                <textarea id="input-desc"
-                                          v-model="exercise.input_description"
-                                          rows="4"
-                                          class="w-full px-3 py-2 text-sm border rounded-lg bg-background text-foreground border-input focus:ring-2 focus:ring-ring focus:outline-none"
-                                          placeholder="A primeira linha contém um inteiro T..."></textarea>
-                            </div>
-                            <div>
-                                <label for="output-desc" class="block text-xs font-semibold text-foreground mb-1">Formato de Saída</label>
-                                <textarea id="output-desc"
-                                          v-model="exercise.output_description"
-                                          rows="4"
-                                          class="w-full px-3 py-2 text-sm border rounded-lg bg-background text-foreground border-input focus:ring-2 focus:ring-ring focus:outline-none"
-                                          placeholder="Para cada caso de teste, imprima a resposta..."></textarea>
-                            </div>
+                                      placeholder="<p>Descreva aqui o enunciado do problema em HTML...</p>&#10;<h3>Entrada</h3>&#10;<p>...</p>&#10;<h3>Saída</h3>&#10;<p>...</p>"></textarea>
                         </div>
 
                         <div>
-                            <label for="notes-desc" class="block text-xs font-semibold text-foreground mb-1">Notas e Explicações dos Exemplos</label>
-                            <textarea id="notes-desc"
-                                      v-model="exercise.notes"
-                                      rows="3"
-                                      class="w-full px-3 py-2 text-sm border rounded-lg bg-background text-foreground border-input focus:ring-2 focus:ring-ring focus:outline-none"
-                                      placeholder="No primeiro exemplo, a resposta é 42 porque..."></textarea>
+                            <label for="statement-css" class="block text-xs font-semibold text-foreground mb-1">
+                                Estilos do Enunciado (CSS)
+                            </label>
+                            <textarea id="statement-css"
+                                      v-model="exercise.statement_css"
+                                      rows="5"
+                                      class="w-full px-3 py-2 text-sm font-mono border rounded-lg bg-background text-foreground border-input focus:ring-2 focus:ring-ring focus:outline-none leading-relaxed"
+                                      placeholder=".problem-statement-html table { width: 100%; border-collapse: collapse; }"></textarea>
                         </div>
                     </div>
 
                     <!-- Live Preview Panel -->
                     <div v-show="previewMode !== 'editor'" class="surface p-5 rounded-xl border space-y-4">
                         <span class="text-xs font-bold text-muted-foreground uppercase tracking-wider block">Visualização do Enunciado</span>
-                        <div class="prose dark:prose-invert max-w-none text-sm space-y-3">
-                            <div v-if="exercise.description" class="whitespace-pre-wrap">{{ exercise.description }}</div>
-                            <p v-else class="text-muted-foreground italic text-xs">Nenhuma descrição informada ainda.</p>
-
-                            <div v-if="exercise.input_description" class="pt-2 border-t border-border">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Entrada</h4>
-                                <p class="text-foreground whitespace-pre-wrap text-xs">{{ exercise.input_description }}</p>
-                            </div>
-
-                            <div v-if="exercise.output_description" class="pt-2 border-t border-border">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Saída</h4>
-                                <p class="text-foreground whitespace-pre-wrap text-xs">{{ exercise.output_description }}</p>
-                            </div>
-
-                            <div v-if="exercise.notes" class="pt-2 border-t border-border">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Notas</h4>
-                                <p class="text-muted-foreground whitespace-pre-wrap text-xs">{{ exercise.notes }}</p>
-                            </div>
+                        <div v-if="(exercise.statement_html && exercise.statement_html.trim()) || (exercise.description && exercise.description.trim())"
+                             class="prose dark:prose-invert max-w-none text-sm">
+                            <ProblemStatementView
+                                :html="exercise.statement_html || ''"
+                                :css="exercise.statement_css || ''"
+                                :fallback="exercise.description || ''" />
                         </div>
+                        <p v-else class="text-muted-foreground italic text-xs">Nenhum enunciado informado ainda.</p>
                     </div>
                 </div>
 
@@ -1056,8 +1061,9 @@
 
 <script setup>
 import { AlertTriangle, Landmark, Trophy } from '@lucide/vue';
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import PolygonGeneratorBuilder from '../components/PolygonGeneratorBuilder.vue';
+import ProblemStatementView from '../components/ProblemStatementView.vue';
 
 const props = defineProps({
     exerciseId: {
@@ -1114,6 +1120,7 @@ int main() {
 // Estado limpo do Exercício
 const exercise = reactive({
     id: props.exerciseId || null,
+    statement_id: null,
     contest_id: '',
     name: '',
     short_name: 'A',
@@ -1123,6 +1130,8 @@ const exercise = reactive({
     output_limit: 1024,
     color_name: 'Azul',
     color_hex: '#3B82F6',
+    statement_html: '',
+    statement_css: '',
     description: '',
     input_description: '',
     output_description: '',
@@ -1136,6 +1145,11 @@ const exercise = reactive({
     additional_solutions: [],
     status: 'draft',
 });
+
+const SPECIAL_SYMBOLS = ['≤', '≥', '≠', '×', '∈', '∑', '∞'];
+const htmlEditorRef = ref(null);
+const imageUploadInputRef = ref(null);
+const uploadingImage = ref(false);
 
 // Abas de navegação
 const activeTab = ref('attributes');
@@ -1265,6 +1279,107 @@ function isTabCompleted(tabId) {
     return false;
 }
 
+function escapeHtmlAttr(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function insertIntoHtmlEditor(before, after = '', placeholder = '') {
+    const el = htmlEditorRef.value;
+    const current = exercise.statement_html || '';
+
+    if (!el || typeof el.selectionStart !== 'number') {
+        exercise.statement_html = current + before + placeholder + after;
+        return;
+    }
+
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = current.slice(start, end);
+    const content = selected || placeholder;
+    const inserted = `${before}${content}${after}`;
+
+    exercise.statement_html = current.slice(0, start) + inserted + current.slice(end);
+
+    nextTick(() => {
+        el.focus();
+        const cursorStart = start + before.length;
+        const cursorEnd = cursorStart + content.length;
+        el.setSelectionRange(cursorStart, cursorEnd);
+    });
+}
+
+function insertHtmlTag(openTag, closeTag, placeholder = '') {
+    insertIntoHtmlEditor(openTag, closeTag, placeholder);
+}
+
+function insertHtmlText(text) {
+    insertIntoHtmlEditor(text, '', '');
+}
+
+function insertTableSnippet() {
+    insertIntoHtmlEditor(
+        '\n<table>\n  <thead>\n    <tr><th>Entrada</th><th>Saída</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>1 2</td><td>3</td></tr>\n  </tbody>\n</table>\n',
+        '',
+        ''
+    );
+}
+
+function triggerImageUpload() {
+    imageUploadInputRef.value?.click();
+}
+
+async function handleImageUpload(event) {
+    const input = event?.target;
+    const file = input?.files?.[0];
+    if (input) {
+        input.value = '';
+    }
+    if (!file) return;
+
+    if (!exercise.statement_id && exercise.id) {
+        await saveDraft(true);
+    }
+
+    if (!exercise.statement_id) {
+        showToast('Salve o rascunho antes de enviar imagens.', 'error');
+        return;
+    }
+
+    uploadingImage.value = true;
+    try {
+        const formData = new FormData();
+        formData.append('statement_id', String(exercise.statement_id));
+        formData.append('image', file);
+
+        const response = await fetch('/backend/problem-assets', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: formData,
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || `Erro HTTP ${response.status}`);
+        }
+
+        const assetUrl = data.url || `/problem-assets/${data.uuid}`;
+        const altText = escapeHtmlAttr(data.original_name || 'Imagem do enunciado');
+        insertHtmlText(`<img src="${escapeHtmlAttr(assetUrl)}" alt="${altText}" />`);
+        showToast('Imagem enviada e inserida no HTML.');
+    } catch (err) {
+        showToast('Falha ao enviar imagem: ' + err.message, 'error');
+    } finally {
+        uploadingImage.value = false;
+    }
+}
+
 // 1. Carregar Exercício Existente
 async function loadExercise(id) {
     if (!id) return;
@@ -1274,6 +1389,7 @@ async function loadExercise(id) {
         const data = res.data || res.exercise || res;
 
         exercise.id = data.id;
+        exercise.statement_id = data.statement_id || data.statement?.id || null;
         exercise.name = data.name || '';
         exercise.short_name = data.short_name || 'A';
         exercise.basename = data.basename || '';
@@ -1283,6 +1399,8 @@ async function loadExercise(id) {
         exercise.output_limit = Number(data.output_limit) || 1024;
         exercise.color_name = data.color_name || 'Azul';
         exercise.color_hex = data.color_hex || '#3B82F6';
+        exercise.statement_html = data.statement_html ?? data.statement?.html ?? '';
+        exercise.statement_css = data.statement_css ?? data.statement?.css ?? '';
         exercise.description = data.description || '';
         exercise.input_description = data.input_description || '';
         exercise.output_description = data.output_description || '';
@@ -1342,6 +1460,8 @@ async function saveDraft(silent = false) {
             time_limit: Number(exercise.time_limit) || 1,
             memory_limit: Number(exercise.memory_limit) || 256,
             output_limit: Number(exercise.output_limit) || 1024,
+            html: exercise.statement_html || '',
+            css: exercise.statement_css || '',
             description: exercise.description || '',
             input_description: exercise.input_description || '',
             output_description: exercise.output_description || '',
@@ -1362,6 +1482,9 @@ async function saveDraft(silent = false) {
             body: JSON.stringify(payload),
         });
 
+        if (res.data?.statement_id || res.statement_id) {
+            exercise.statement_id = res.data?.statement_id || res.statement_id;
+        }
         if (res.data?.status) {
             exercise.status = res.data.status;
         }
