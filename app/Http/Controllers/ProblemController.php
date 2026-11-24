@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Contest;
 use App\Models\Problem;
 use App\Models\Score;
+use Helium\User;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -239,15 +240,28 @@ class ProblemController extends Controller
      * isRunning(): that also requires is_active, and deactivating a finished
      * contest must not retroactively confiscate its statements.
      */
-    private function mayReadStatement(Contest $contest): bool
+    public static function mayReadStatementFor(Contest $contest, ?User $user): bool
     {
-        $user = auth()->user();
-
         if ($user?->isAdmin() || $user?->isJudge()) {
             return true;
         }
 
         return $contest->start_time !== null && now()->gte($contest->start_time);
+    }
+
+    public static function canAccessStatementFor(Problem $problem, ?User $user): bool
+    {
+        if ($problem->contest === null) {
+            return false;
+        }
+
+        return $problem->contest->isVisibleTo($user)
+            && self::mayReadStatementFor($problem->contest, $user);
+    }
+
+    private function mayReadStatement(Contest $contest): bool
+    {
+        return self::mayReadStatementFor($contest, auth()->user());
     }
 
     /**
