@@ -1,8 +1,9 @@
 # Editor HTML + CSS no Polygon e Publicação Unificada via `statement_id`
 
 **Slug:** `04-polygon-html-css-editor-and-publish`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-24
+**Reviewed:** 2026-11-24
 
 ---
 
