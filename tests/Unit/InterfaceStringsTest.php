@@ -34,6 +34,7 @@ class InterfaceStringsTest extends TestCase
         'resources/views/submissions.blade.php',
         'resources/views/submission-show.blade.php',
         'resources/views/scoreboard.blade.php',
+        'resources/views/partials/scoreboard-balloon.blade.php',
         'resources/views/partials/brand.blade.php',
         'resources/views/partials/error-summary.blade.php',
         'resources/views/partials/table-filter.blade.php',
@@ -61,6 +62,7 @@ class InterfaceStringsTest extends TestCase
         'resources/js/components/ContestTimer.vue',
         'resources/js/components/PatoStage.vue',
         'resources/js/components/ThemeToggle.vue',
+        'resources/js/ui/scoreboard.js',
         'resources/js/app.js',
     ];
 
@@ -77,6 +79,7 @@ class InterfaceStringsTest extends TestCase
         'app/Http/Controllers/SosController.php',
         'app/Http/Controllers/ClarificationController.php',
         'app/Http/Controllers/ProfileController.php',
+        'app/Http/Controllers/ScoreboardController.php',
     ];
 
     /**

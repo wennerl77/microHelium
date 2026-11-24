@@ -4,6 +4,7 @@ import { initializeDraftForms } from './ui/draft-form.js';
 import { initializeForms } from './ui/forms.js';
 import { initializeWizard } from './ui/wizard.js';
 import { initializeStatusFilters } from './ui/status-filters.js';
+import { initializeScoreboard } from './ui/scoreboard.js';
 
 // Blade owns the document; Vue owns only its component islands.
 export function initializeUI() {
@@ -67,6 +68,7 @@ export function initializeUI() {
 
     initializeDraftForms();
     initializeStatusFilters();
+    initializeScoreboard();
     initializeWizard();
     const dialogs = initializeDialogs();
     initializeForms(dialogs);
@@ -128,6 +130,12 @@ export function initializeUI() {
     });
     // Supply accessible names for existing icon actions and table overflow regions.
     document.querySelectorAll('button[title], a[title]').forEach(el => { if (!el.textContent.trim() && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.title); });
-    document.querySelectorAll('.overflow-x-auto:has(table)').forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Tabela com rolagem horizontal'); });
+    document.querySelectorAll('.overflow-x-auto:has(table)').forEach(el => {
+        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+        if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
+        if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+            el.setAttribute('aria-label', 'Tabela com rolagem horizontal');
+        }
+    });
     document.querySelectorAll('th:not([scope])').forEach(el => el.setAttribute('scope', 'col'));
 }
