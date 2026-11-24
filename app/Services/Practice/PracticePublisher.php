@@ -63,7 +63,7 @@ class PracticePublisher
                 $active->update(['unpublished_at' => now()]);
             }
 
-            $problem = $this->snapshotProblem($bank, $contest->id, $version);
+            $problem = $this->snapshotProblem($bank, $contest->id, $version, $actor->user_id);
 
             return PracticePublication::create([
                 'problem_bank_id' => $bank->id,
@@ -129,9 +129,10 @@ class PracticePublisher
      */
     private function assertMaterialIsComplete(ProblemBank $bank): void
     {
+        $bank->loadMissing('statement');
         $missing = [];
 
-        if (trim((string) $bank->description) === '') {
+        if (trim((string) $bank->description) === '' && trim((string) $bank->statement?->html) === '') {
             $missing[] = 'o enunciado';
         }
 
@@ -164,9 +165,14 @@ class PracticePublisher
      */
     private function snapshotHash(ProblemBank $bank): string
     {
+        $bank->loadMissing('statement');
+
         return hash('sha256', json_encode([
             'code' => $bank->code,
             'name' => $bank->name,
+            'statement_id' => $bank->statement_id,
+            'statement_html' => $bank->statement?->html,
+            'statement_css' => $bank->statement?->css,
             'description' => $bank->description,
             'input_description' => $bank->input_description,
             'output_description' => $bank->output_description,
@@ -179,18 +185,28 @@ class PracticePublisher
         ], JSON_UNESCAPED_UNICODE));
     }
 
-    private function snapshotProblem(ProblemBank $bank, int $contestId, string $version): Problem
+    private function snapshotProblem(ProblemBank $bank, int $contestId, string $version, ?int $actorId = null): Problem
     {
         // Unique per publication, so two snapshots of the same bank entry
         // never share a package directory or a test-case path.
         $basename = 'practice-'.$bank->id.'-v'.Str::slug($version).'-'.Str::lower(Str::random(6));
 
+        $bank->loadMissing('statement');
+        $clonedStatement = $bank->statement
+            ? $bank->statement->duplicate($actorId)
+            : null;
+
+        $description = $clonedStatement
+            ? (filled($bank->description) ? (string) $bank->description : $clonedStatement->plainSummary())
+            : $this->statement($bank);
+
         $problem = Problem::create([
             'contest_id' => $contestId,
+            'statement_id' => $clonedStatement?->id,
             'short_name' => $this->internalShortName($contestId),
             'name' => $bank->name,
             'basename' => $basename,
-            'description' => $this->statement($bank),
+            'description' => $description,
             'time_limit' => (int) $bank->time_limit,
             'memory_limit' => (int) $bank->memory_limit,
             'auto_judge' => true,

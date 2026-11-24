@@ -136,21 +136,40 @@ class PolygonPublishService
 
         $sortOrder = Problem::where('contest_id', $exercise->contest_id)->count();
 
-        // Build consolidated markdown description
-        $description = (string) ($exercise->description ?? '');
-        if (filled($exercise->input_description)) {
-            $description .= (filled($description) ? "\n\n" : '') . "## Entrada\n" . $exercise->input_description;
+        $userId = null;
+        if ($exercise->created_by && DB::table('users')->where('user_id', $exercise->created_by)->exists()) {
+            $userId = $exercise->created_by;
+        } elseif (auth()->check()) {
+            $userId = auth()->id();
         }
-        if (filled($exercise->output_description)) {
-            $description .= (filled($description) ? "\n\n" : '') . "## Saída\n" . $exercise->output_description;
-        }
-        if (filled($exercise->notes)) {
-            $description .= (filled($description) ? "\n\n" : '') . "## Notas\n" . $exercise->notes;
+
+        $exercise->loadMissing('statement');
+        $statementId = null;
+
+        if ($exercise->statement) {
+            $clonedStatement = $exercise->statement->duplicate($userId);
+            $statementId = $clonedStatement->id;
+            $description = filled($exercise->description)
+                ? (string) $exercise->description
+                : $clonedStatement->plainSummary();
+        } else {
+            // Fallback legado para exercícios sem ProblemStatement vinculado
+            $description = (string) ($exercise->description ?? '');
+            if (filled($exercise->input_description)) {
+                $description .= (filled($description) ? "\n\n" : '') . "## Entrada\n" . $exercise->input_description;
+            }
+            if (filled($exercise->output_description)) {
+                $description .= (filled($description) ? "\n\n" : '') . "## Saída\n" . $exercise->output_description;
+            }
+            if (filled($exercise->notes)) {
+                $description .= (filled($description) ? "\n\n" : '') . "## Notas\n" . $exercise->notes;
+            }
         }
 
         // Create Problem record
         $problem = Problem::create([
             'contest_id' => $exercise->contest_id,
+            'statement_id' => $statementId,
             'short_name' => $exercise->short_name,
             'name' => $exercise->name,
             'basename' => $exercise->basename,
@@ -204,13 +223,6 @@ class PolygonPublishService
         $this->limitDerivationService->applyLimitsToProblem($problem, $derived);
 
         // Record in ContestLog
-        $userId = null;
-        if ($exercise->created_by && DB::table('users')->where('user_id', $exercise->created_by)->exists()) {
-            $userId = $exercise->created_by;
-        } elseif (auth()->check()) {
-            $userId = auth()->id();
-        }
-
         ContestLog::create([
             'contest_id' => $contest->id,
             'site_id' => null,
@@ -271,12 +283,29 @@ class PolygonPublishService
         $code = ! empty($exercise->basename) ? $exercise->basename : Str::slug($exercise->short_name);
         $code = substr($code, 0, 50);
 
+        $exercise->loadMissing('statement');
+        $ownerId = null;
+        if ($exercise->created_by && DB::table('users')->where('user_id', $exercise->created_by)->exists()) {
+            $ownerId = $exercise->created_by;
+        } elseif (auth()->check()) {
+            $ownerId = auth()->id();
+        }
+
+        $clonedStatement = $exercise->statement
+            ? $exercise->statement->duplicate($ownerId)
+            : null;
+
+        $description = filled($exercise->description)
+            ? (string) $exercise->description
+            : ($clonedStatement?->plainSummary() ?? '');
+
         // Create or update ProblemBank entry
         $bankProblem = ProblemBank::updateOrCreate(
             ['code' => $code],
             [
+                'statement_id' => $clonedStatement?->id,
                 'name' => $exercise->name,
-                'description' => (string) ($exercise->description ?? ''),
+                'description' => $description,
                 'input_description' => (string) ($exercise->input_description ?? ''),
                 'output_description' => (string) ($exercise->output_description ?? ''),
                 'notes' => $exercise->notes,

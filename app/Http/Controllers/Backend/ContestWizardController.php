@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProblemBank;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -145,7 +146,10 @@ class ContestWizardController extends Controller
             $existingCount = DB::table('problems')->where('contest_id', $contestId)->lockForUpdate()->count();
             $existingBasenames = DB::table('problems')->where('contest_id', $contestId)->pluck('basename');
 
-            $problemBank = DB::table('problem_bank')->whereIn('id', $problemBankIds)->where('is_active', true)->get();
+            $problemBank = ProblemBank::with('statement')
+                ->whereIn('id', $problemBankIds)
+                ->where('is_active', true)
+                ->get();
             if ($preserveOrder) {
                 $order = array_flip(array_values($problemBankIds));
                 $problemBank = $problemBank->sortBy(fn ($p) => $order[$p->id] ?? PHP_INT_MAX)->values();
@@ -169,12 +173,21 @@ class ContestWizardController extends Controller
                     continue;
                 }
 
+                $clonedStatement = $problem->statement
+                    ? $problem->statement->duplicate(auth()->id())
+                    : null;
+
+                $description = $clonedStatement
+                    ? (filled($problem->description) ? (string) $problem->description : $clonedStatement->plainSummary())
+                    : ($problem->description . "\n\n## Entrada\n" . $problem->input_description . "\n\n## Saida\n" . $problem->output_description);
+
                 $problemId = DB::table('problems')->insertGetId([
                     'contest_id' => $contestId,
+                    'statement_id' => $clonedStatement?->id,
                     'short_name' => $letters[$sortOrder] ?? chr(65 + $sortOrder),
                     'name' => $problem->name,
                     'basename' => $basename,
-                    'description' => $problem->description . "\n\n## Entrada\n" . $problem->input_description . "\n\n## Saida\n" . $problem->output_description,
+                    'description' => $description,
                     'time_limit' => $problem->time_limit,
                     'memory_limit' => $problem->memory_limit,
                     'color_name' => $colors[$sortOrder % count($colors)]['name'],
