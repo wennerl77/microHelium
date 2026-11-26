@@ -32,3 +32,6 @@ npm-debug.log
 /database/data/*.csv
 !/database/data/*.example.csv
 
+# Local SQLite database file
+/microhelium
+
