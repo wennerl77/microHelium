@@ -2,7 +2,7 @@
 
 @section('title', 'Agendar prova')
 
-@section('description', 'Escolha o template, o horário de início e as escolas. Entram os times de cada escola que tenham o nível do template.')
+@section('description', 'Escolha o template, o horário de início, as escolas e os times participantes.')
 
 @section('content')
 <div class="space-y-6">
@@ -28,9 +28,9 @@
                     <h3 class="text-lg font-bold text-foreground">{{ $template->name }}</h3>
                 </div>
                 <p class="text-xs text-muted-foreground mt-1">
-                    Duração: <strong>{{ $template->duration }} min</strong> · 
-                    Penalidade: <strong>{{ $template->penalty }} min</strong> · 
-                    Congela <strong>{{ $template->freeze_minutes }} min</strong> antes do fim · 
+                    Duração: <strong>{{ $template->duration }} min</strong> ·
+                    Penalidade: <strong>{{ $template->penalty }} min</strong> ·
+                    Congela <strong>{{ $template->freeze_minutes }} min</strong> antes do fim ·
                     Questões: <strong>{{ $template->problems->count() }}</strong>
                 </p>
             </div>
@@ -78,7 +78,11 @@
 
                 <div class="grid gap-2 sm:grid-cols-2">
                     @forelse($schools as $school)
-                    @php $teamCount = $preview[$school->id] ?? 0; @endphp
+                    @php
+                        $counts = $preview[$school->id] ?? ['total' => 0, 'fresh' => 0];
+                        $teamCount = $counts['total'];
+                        $freshCount = $counts['fresh'];
+                    @endphp
                     <label class="flex items-start gap-3 p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/40 transition-colors cursor-pointer {{ $teamCount === 0 ? 'opacity-60' : '' }}">
                         <input type="checkbox" name="school_ids[]" value="{{ $school->id }}" class="school-checkbox mt-0.5 rounded border-border" @checked(in_array($school->id, old('school_ids', [])))>
                         <div class="text-sm">
@@ -88,6 +92,9 @@
                             @endif
                             <div class="text-xs text-muted-foreground mt-0.5">
                                 {{ $teamCount }} time(s) elegíveis {{ $template->code }}
+                                @if($teamCount > 0)
+                                    · {{ $freshCount }} nunca fizeram
+                                @endif
                             </div>
                         </div>
                     </label>
@@ -98,6 +105,70 @@
                     @endforelse
                 </div>
             </fieldset>
+
+            @if($candidates->isNotEmpty())
+            <fieldset id="teamsSection" class="space-y-3 pt-2 border-t border-border">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <legend class="text-sm font-medium text-foreground">Times participantes ({{ $template->code }})</legend>
+                    <div class="flex items-center gap-3 text-xs">
+                        <button type="button" id="selectVisibleTeams" class="text-primary hover:underline">Selecionar visíveis</button>
+                        <span class="text-muted-foreground">·</span>
+                        <button type="button" id="clearVisibleTeams" class="text-muted-foreground hover:underline">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="inline-flex rounded-lg border border-border overflow-hidden text-xs">
+                        <button type="button" data-filter="all" class="team-filter-btn px-3 py-1.5 bg-primary text-primary-foreground font-medium">Todos</button>
+                        <button type="button" data-filter="fresh" class="team-filter-btn px-3 py-1.5 bg-background text-foreground hover:bg-muted">Nunca fizeram prova</button>
+                        <button type="button" data-filter="retake" class="team-filter-btn px-3 py-1.5 bg-background text-foreground hover:bg-muted">Já fizeram (refazer)</button>
+                    </div>
+
+                    <input type="search" id="teamSearch" placeholder="Buscar por nome do time…" class="px-3 py-1.5 bg-background border border-border rounded-lg text-foreground text-xs w-full sm:w-64">
+                </div>
+
+                <p id="noSchoolSelectedHint" class="text-xs text-muted-foreground py-2">
+                    Selecione ao menos uma escola acima para listar e escolher os times.
+                </p>
+
+                <div id="teamsList" class="grid gap-2 sm:grid-cols-2">
+                    @php $oldTeamIds = old('team_ids'); @endphp
+                    @foreach($candidates as $team)
+                    @php
+                        $lastParticipation = $team->participations->sortByDesc('created_at')->first();
+                        $hasHistory = $lastParticipation !== null;
+                        $isChecked = is_array($oldTeamIds)
+                            ? in_array($team->id, $oldTeamIds)
+                            : ! $hasHistory;
+                    @endphp
+                    <label
+                        class="team-item flex items-start gap-3 p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/40 transition-colors cursor-pointer"
+                        data-school-id="{{ $team->school_id }}"
+                        data-team-name="{{ mb_strtolower($team->name) }}"
+                        data-has-history="{{ $hasHistory ? '1' : '0' }}"
+                    >
+                        <input
+                            type="checkbox"
+                            name="team_ids[]"
+                            value="{{ $team->id }}"
+                            class="team-checkbox mt-0.5 rounded border-border"
+                            data-default-checked="{{ ! $hasHistory ? '1' : '0' }}"
+                            @checked($isChecked)
+                        >
+                        <div class="text-sm min-w-0 flex-1">
+                            <div class="font-medium text-foreground truncate">{{ $team->name }}</div>
+                            <div class="text-xs text-muted-foreground">{{ $team->school->name }}</div>
+                            @if($hasHistory)
+                                <div class="mt-1 inline-block text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                                    já fez: {{ $lastParticipation->contest?->name ?? 'Prova anterior' }} em {{ $lastParticipation->created_at?->format('d/m/Y') }}
+                                </div>
+                            @endif
+                        </div>
+                    </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            @endif
 
             <div class="pt-2 flex items-center gap-3">
                 <button class="button-primary" type="submit">Agendar Prova</button>
@@ -122,18 +193,127 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const selectAllBtn = document.getElementById('selectAllSchools');
     const deselectAllBtn = document.getElementById('deselectAllSchools');
-    const checkboxes = document.querySelectorAll('.school-checkbox');
+    const schoolCheckboxes = document.querySelectorAll('.school-checkbox');
+    const teamItems = document.querySelectorAll('.team-item');
+    const filterBtns = document.querySelectorAll('.team-filter-btn');
+    const searchInput = document.getElementById('teamSearch');
+    const selectVisibleBtn = document.getElementById('selectVisibleTeams');
+    const clearVisibleBtn = document.getElementById('clearVisibleTeams');
+    const noSchoolHint = document.getElementById('noSchoolSelectedHint');
+
+    let activeFilter = 'all';
+
+    function selectedSchoolIds() {
+        const ids = new Set();
+        schoolCheckboxes.forEach(function (cb) {
+            if (cb.checked) {
+                ids.add(cb.value);
+            }
+        });
+        return ids;
+    }
+
+    function refreshTeams(schoolChanged) {
+        const schools = selectedSchoolIds();
+        if (noSchoolHint) {
+            noSchoolHint.style.display = schools.size === 0 ? '' : 'none';
+        }
+
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+        teamItems.forEach(function (item) {
+            const schoolId = item.getAttribute('data-school-id');
+            const teamName = item.getAttribute('data-team-name') || '';
+            const hasHistory = item.getAttribute('data-has-history') === '1';
+            const cb = item.querySelector('.team-checkbox');
+
+            const inSelectedSchool = schools.has(schoolId);
+
+            if (!inSelectedSchool) {
+                item.style.display = 'none';
+                if (cb) {
+                    cb.checked = false;
+                }
+                return;
+            }
+
+            if (schoolChanged && cb && !cb.checked && cb.getAttribute('data-default-checked') === '1') {
+                cb.checked = true;
+            }
+
+            const matchesFilter =
+                activeFilter === 'all' ||
+                (activeFilter === 'fresh' && !hasHistory) ||
+                (activeFilter === 'retake' && hasHistory);
+
+            const matchesSearch = !query || teamName.includes(query);
+
+            item.style.display = (matchesFilter && matchesSearch) ? '' : 'none';
+        });
+    }
+
+    schoolCheckboxes.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            refreshTeams(cb.checked);
+        });
+    });
 
     if (selectAllBtn) {
         selectAllBtn.addEventListener('click', function () {
-            checkboxes.forEach(function (cb) { cb.checked = true; });
+            schoolCheckboxes.forEach(function (cb) { cb.checked = true; });
+            refreshTeams(true);
         });
     }
     if (deselectAllBtn) {
         deselectAllBtn.addEventListener('click', function () {
-            checkboxes.forEach(function (cb) { cb.checked = false; });
+            schoolCheckboxes.forEach(function (cb) { cb.checked = false; });
+            refreshTeams(false);
         });
     }
+
+    filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeFilter = btn.getAttribute('data-filter') || 'all';
+            filterBtns.forEach(function (b) {
+                const active = b === btn;
+                b.classList.toggle('bg-primary', active);
+                b.classList.toggle('text-primary-foreground', active);
+                b.classList.toggle('bg-background', !active);
+                b.classList.toggle('text-foreground', !active);
+            });
+            refreshTeams(false);
+        });
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            refreshTeams(false);
+        });
+    }
+
+    if (selectVisibleBtn) {
+        selectVisibleBtn.addEventListener('click', function () {
+            teamItems.forEach(function (item) {
+                if (item.style.display !== 'none') {
+                    const cb = item.querySelector('.team-checkbox');
+                    if (cb) { cb.checked = true; }
+                }
+            });
+        });
+    }
+
+    if (clearVisibleBtn) {
+        clearVisibleBtn.addEventListener('click', function () {
+            teamItems.forEach(function (item) {
+                if (item.style.display !== 'none') {
+                    const cb = item.querySelector('.team-checkbox');
+                    if (cb) { cb.checked = false; }
+                }
+            });
+        });
+    }
+
+    refreshTeams(false);
 });
 </script>
 @endsection
