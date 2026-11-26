@@ -1,7 +1,6 @@
 import { createApp } from 'vue';
 const pages = {
     similarity: () => import('./Similarity.vue'),
-    practice: () => import('./Practice.vue'),
     webcast: () => import('./Webcast.vue'),
     'judging-health': () => import('./JudgingHealth.vue'),
     'bank-governance': () => import('./BankGovernance.vue'),

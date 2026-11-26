@@ -1,8 +1,9 @@
 # Relógio da competição legível no tema claro
 
 **Slug:** `08-contest-clock-light-theme`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-25
+**Reviewed:** 2026-11-26
 
 ---
 

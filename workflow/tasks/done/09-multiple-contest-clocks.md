@@ -1,8 +1,9 @@
 # Relógios para várias competições simultâneas
 
 **Slug:** `09-multiple-contest-clocks`
-**Status:** `in-progress`
+**Status:** `done`
 **Created:** 2026-11-25
+**Reviewed:** 2026-11-26
 
 ---
 

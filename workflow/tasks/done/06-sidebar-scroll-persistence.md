@@ -1,8 +1,9 @@
 # Sidebar mantém a posição do scroll entre páginas
 
 **Slug:** `06-sidebar-scroll-persistence`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-25
+**Reviewed:** 2026-11-25
 
 ---
 

@@ -64,6 +64,7 @@ export default defineConfig(({ mode }) => {
             },
             watch: {
                 usePolling: true,
+                ignored: ['**/storage/**', '**/vendor/**', '**/public/build/**'],
             },
         },
     };

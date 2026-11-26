@@ -1,8 +1,9 @@
 # Remover o idioma Espanhol
 
 **Slug:** `07-remove-spanish-locale`
-**Status:** `to-review`
+**Status:** `done`
 **Created:** 2026-11-25
+**Reviewed:** 2026-11-25
 
 ---
 

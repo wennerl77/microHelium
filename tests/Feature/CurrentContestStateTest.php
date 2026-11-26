@@ -117,7 +117,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_end_time_reflects_an_early_end(): void
     {
-        $contest = Contest::factory()->running(100)->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running(100)->create(['is_public' => true]);
         $antes = $this->current()['end_time'];
 
         app(ContestLifecycle::class)->endEarly($contest->fresh(), null);
@@ -140,7 +140,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_end_time_includes_removed_intervals(): void
     {
-        $contest = Contest::factory()->running(100)->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running(100)->create(['is_public' => true]);
         $ingenuo = $contest->start_time->copy()->addMinutes($contest->duration);
 
         ContestTimeAdjustment::create([
@@ -167,7 +167,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_server_clock_travels_with_the_state(): void
     {
-        Contest::factory()->running(10)->create(['is_public' => true, 'is_public' => true]);
+        Contest::factory()->running(10)->create(['is_public' => true]);
 
         $this->assertNotNull($this->current()['server_time']);
     }

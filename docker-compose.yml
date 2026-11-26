@@ -264,6 +264,7 @@ services:
     # while `node --test` reports one failed file, not eleven missing tests.
     image: node:22-alpine
     container_name: microhelium-node
+    restart: unless-stopped
     user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
     working_dir: /var/www/html
     environment:
