@@ -99,13 +99,9 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'pt_BR'),
 
-    // Os idiomas que o seletor oferece, com o nome de cada um NO PROPRIO
-    // idioma. So entra aqui o que tem a area migrada inteira traduzida
-    // (tests/Unit/InterfaceStringsTest.php confere): oferecer um idioma que
-    // mostra portugues seria mentir no seletor.
+    // Idiomas suportados pela interface. O idioma-fonte e pt_BR.
     'supported_locales' => [
         'pt_BR' => 'Português',
-        'es' => 'Español',
     ],
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
