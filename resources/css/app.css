@@ -263,16 +263,23 @@ html.dark { color-scheme: dark; }
     .sidebar-contest {
         margin: .25rem 1rem .6rem;
         padding: 1rem;
-        border: 1px solid var(--arena-line);
+        border: 1px solid var(--color-border);
         border-radius: var(--radius-md);
+        background: var(--color-primary-soft);
+        color: var(--color-foreground);
+    }
+    .sidebar-contest .eyebrow { margin-bottom: .5rem; color: var(--color-primary); }
+    .dark .sidebar-contest {
+        border-color: var(--arena-line);
         background: var(--arena-bg);
         color: #ffffff;
         --color-primary: #5cdbff;
         --color-muted-foreground: #9bacc1;
         --color-warning: #ffd900;
+        --color-warning-soft: #3a310b;
         --color-destructive: #ffa1a1;
     }
-    .sidebar-contest .eyebrow { margin-bottom: .5rem; color: var(--arena-cyan); }
+    .dark .sidebar-contest .eyebrow { color: var(--arena-cyan); }
     .app-sidebar nav a { min-height: 44px; border-radius: var(--radius-sm); margin-block: .2rem; position: relative; }
     .app-sidebar nav a.bg-primary {
         background: var(--color-primary-soft);
