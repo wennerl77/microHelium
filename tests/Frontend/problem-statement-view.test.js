@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!doctype html><html><head></head><body><main id="app"></main></body></html>', {
-    url: 'https://microhelium.test/practice/problems/1',
+    url: 'https://microhelium.test/exercises/1',
 });
 
 for (const key of ['window', 'document', 'Element', 'HTMLElement', 'Document', 'SVGElement', 'Node', 'Event', 'MutationObserver']) {

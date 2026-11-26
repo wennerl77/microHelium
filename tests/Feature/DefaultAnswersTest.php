@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Answer;
 use App\Models\Contest;
-use App\Services\Practice\PracticeContest;
 use Tests\TestCase;
 
 /**
@@ -83,18 +82,6 @@ class DefaultAnswersTest extends TestCase
         $this->assertSame(
             collect(Answer::getDefaultAnswers())->pluck('short_name')->sort()->values()->all(),
             $contest->answers()->pluck('short_name')->sort()->values()->all()
-        );
-    }
-
-    public function test_the_practice_contest_gets_all_of_them_too(): void
-    {
-        // Practice reuses the judging pipeline (#43), so it needs every
-        // verdict the pipeline can produce just as much as an event does.
-        $practice = app(PracticeContest::class)->contest();
-
-        $this->assertSame(
-            collect(Answer::getDefaultAnswers())->pluck('short_name')->sort()->values()->all(),
-            $practice->answers()->pluck('short_name')->sort()->values()->all()
         );
     }
 }

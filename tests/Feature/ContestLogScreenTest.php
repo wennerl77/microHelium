@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Contest;
 use App\Models\ContestLog;
 use App\Models\Site;
-use App\Services\Practice\PracticeContest;
 use Helium\User;
 use Tests\TestCase;
 
@@ -148,7 +147,7 @@ class ContestLogScreenTest extends TestCase
 
     public function test_the_practice_contest_is_not_offered_as_contest_history(): void
     {
-        $practice = app(PracticeContest::class)->contest();
+        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
         $this->log($practice, 'info', 'Registro de treino');
 
         // Issue #43: practice is not an event, and its log is not the

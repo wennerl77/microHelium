@@ -10,7 +10,6 @@ use App\Models\Run;
 use App\Models\Score;
 use App\Models\Site;
 use App\Services\IcpcReportBuilder;
-use App\Services\Practice\PracticeContest;
 use Helium\User;
 use Tests\TestCase;
 
@@ -171,7 +170,7 @@ class IcpcReportTest extends TestCase
 
     public function test_the_practice_contest_has_no_standings_to_file(): void
     {
-        $practice = app(PracticeContest::class)->contest();
+        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
 
         // Issue #43: it is not an event, and must not be reachable through
         // an event-shaped export either.
@@ -202,7 +201,7 @@ class IcpcReportTest extends TestCase
 
     public function test_the_command_refuses_the_practice_contest(): void
     {
-        $practice = app(PracticeContest::class)->contest();
+        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
 
         $this->artisan('contest:icpc-report', ['contest' => $practice->id])
             ->assertFailed();

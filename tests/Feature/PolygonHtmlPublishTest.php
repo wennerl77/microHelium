@@ -10,7 +10,6 @@ use App\Models\ProblemAsset;
 use App\Models\ProblemBank;
 use App\Models\ProblemStatement;
 use App\Services\Polygon\PolygonPublishService;
-use App\Services\Practice\PracticePublisher;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -158,16 +157,5 @@ class PolygonHtmlPublishTest extends TestCase
         $this->assertInstanceOf(ProblemAsset::class, $contestAsset);
         $this->assertNotSame($bankAsset->uuid, $contestAsset->uuid);
         $this->assertStringContainsString($contestAsset->uuid, (string) $contestProblem->statement?->html);
-
-        // 5. Publica ProblemBank -> Practice via PracticePublisher
-        $publication = app(PracticePublisher::class)->publish($bankProblem, (string) $bankProblem->version, $admin);
-        $practiceProblem = Problem::with('statement.assets')->findOrFail($publication->problem_id);
-
-        $this->assertNotNull($practiceProblem->statement_id);
-        $this->assertNotSame($bankProblem->statement_id, $practiceProblem->statement_id);
-        $this->assertStringContainsString('max-width: 100%', (string) $practiceProblem->statement?->css);
-        $practiceAsset = $practiceProblem->statement?->assets->first();
-        $this->assertInstanceOf(ProblemAsset::class, $practiceAsset);
-        $this->assertStringContainsString($practiceAsset->uuid, (string) $practiceProblem->statement?->html);
     }
 }

@@ -10,7 +10,6 @@ use App\Models\Run;
 use App\Models\Score;
 use App\Models\Site;
 use App\Models\Task;
-use App\Services\Practice\PracticeContest;
 use Helium\User;
 use Tests\TestCase;
 
@@ -166,11 +165,11 @@ class BalloonTaskTest extends TestCase
 
     public function test_practice_submissions_raise_no_balloons(): void
     {
-        $practice = app(PracticeContest::class)->contest();
-        $practiceSite = $practice->sites()->firstOrFail();
+        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
+        $practiceSite = \App\Models\Site::factory()->create(['contest_id' => $practice->id]);
         $practiceProblem = Problem::factory()->create(['contest_id' => $practice->id]);
-        $practiceLanguage = $practice->languages()->firstOrFail();
-        $practiceAccepted = $practice->answers()->where('short_name', 'AC')->firstOrFail();
+        $practiceLanguage = \App\Models\Language::factory()->create(['contest_id' => $practice->id]);
+        $practiceAccepted = \App\Models\Answer::factory()->create(['contest_id' => $practice->id, 'short_name' => 'AC', 'is_accepted' => true]);
 
         $team = User::factory()->create(['user_type' => 'team', 'site_id' => $practiceSite->id]);
 

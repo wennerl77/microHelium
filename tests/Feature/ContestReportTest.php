@@ -11,7 +11,6 @@ use App\Models\Score;
 use App\Models\Site;
 use App\Models\SiteJudgingRoute;
 use App\Services\IcpcReportBuilder;
-use App\Services\Practice\PracticeContest;
 use Helium\User;
 use Tests\TestCase;
 
@@ -209,7 +208,7 @@ class ContestReportTest extends TestCase
         // Issue #43: practice is not an event. It has no sites, no jury and
         // nothing to report on, and must not be reachable through an
         // event-shaped surface.
-        $practice = app(PracticeContest::class)->contest();
+        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
 
         $this->actingAs($this->createAdminUser())
             ->getJson('/api/frontend/reports/site?contest_id='.$practice->id)
