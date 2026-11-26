@@ -19,6 +19,7 @@ import { t } from './i18n.js';
 // Import components
 import ContestTimer from './components/ContestTimer.vue';
 import PatoStage from './components/PatoStage.vue';
+import SidebarContestClock from './components/SidebarContestClock.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 
 /*
@@ -76,6 +77,7 @@ import ThemeToggle from './components/ThemeToggle.vue';
 const islands = {
     'contest-timer': ContestTimer,
     'pato-stage': PatoStage,
+    'sidebar-contest-clock': SidebarContestClock,
     'theme-toggle': ThemeToggle,
 };
 

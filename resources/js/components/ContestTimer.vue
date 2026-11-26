@@ -18,8 +18,36 @@ export default {
         startTime: { type: String, default: null },
         duration: { type: Number, default: 0 },
         freezeTime: { type: Number, default: 60 },
+        contest: { type: Object, default: null },
+        controlled: { type: Boolean, default: false },
     },
-    data() { return { now: Date.now(), clockOffset: 0, timer: null, refresh: null, contestData: null, loading: true, failed: false, request: null }; },
+    data() {
+        const isControlled = this.controlled || this.contest !== null;
+        return {
+            now: Date.now(),
+            clockOffset: 0,
+            timer: null,
+            refresh: null,
+            contestData: isControlled ? this.contest : null,
+            loading: !isControlled,
+            failed: false,
+            request: null,
+        };
+    },
+    watch: {
+        contest: {
+            immediate: true,
+            handler(value) {
+                if (!this.controlled && value === null) return;
+                this.contestData = value;
+                const serverTime = Date.parse(value?.server_time);
+                this.clockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
+                this.now = Date.now() + this.clockOffset;
+                this.loading = false;
+                this.failed = false;
+            },
+        },
+    },
     computed: {
         contestStartTime() { return this.contestData?.start_time ?? this.startTime; },
         contestDuration() { return Number(this.contestData?.duration ?? this.duration); },
@@ -42,9 +70,11 @@ export default {
         },
     },
     mounted() {
-        this.fetchContestData();
+        if (!this.controlled && this.contest === null) {
+            this.fetchContestData();
+            this.refresh = setInterval(this.fetchContestData, 60000);
+        }
         this.timer = setInterval(() => { this.now = Date.now() + this.clockOffset; }, 1000);
-        this.refresh = setInterval(this.fetchContestData, 60000);
     },
     beforeUnmount() { clearInterval(this.timer); clearInterval(this.refresh); this.request?.abort(); },
     methods: {

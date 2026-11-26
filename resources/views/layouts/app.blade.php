@@ -24,7 +24,7 @@
             <aside id="sidebar" aria-label="{{ __('Menu principal') }}" class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 transform -translate-x-full transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 bg-card border-r border-border">
                 <div class="flex flex-col h-full">
                     <div class="sidebar-brand">@include('partials.brand')<button type="button" class="icon-button lg:hidden" data-sidebar-close aria-label="{{ __('Fechar menu') }}">✕</button></div>
-                    <div class="sidebar-contest"><span class="eyebrow">{{ __('RELÓGIO DA COMPETIÇÃO') }}</span><contest-timer></contest-timer></div>
+                    <div class="sidebar-contest"><span class="eyebrow">{{ __('RELÓGIO DA COMPETIÇÃO') }}</span><sidebar-contest-clock></sidebar-contest-clock></div>
 
                     <!-- Navigation -->
                     <nav id="sidebar-nav" aria-label="{{ __('Navegação principal') }}" class="flex-1 overflow-y-auto py-4">
