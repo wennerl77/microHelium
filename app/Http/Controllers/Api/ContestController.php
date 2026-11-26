@@ -10,6 +10,7 @@ use App\Models\Language;
 use App\Models\Site;
 use App\Services\Clics\ContestEventRecorder;
 use App\Services\ContestClock;
+use App\Services\ExamScheduler;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -113,8 +114,14 @@ class ContestController extends Controller
         return response()->json($contest);
     }
 
-    public function destroy(Contest $contest): JsonResponse
+    public function destroy(Contest $contest, ExamScheduler $scheduler): JsonResponse
     {
+        if ($contest->exam_template_id !== null) {
+            $scheduler->cancel($contest, request()->user()?->user_id);
+
+            return response()->json(null, 204);
+        }
+
         $contest->delete();
 
         return response()->json(null, 204);

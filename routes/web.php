@@ -5,11 +5,11 @@ use App\Http\Controllers\Backend\ContestLogController;
 use App\Http\Controllers\Backend\ContestWizardController;
 use App\Http\Controllers\Backend\ExamScheduleController;
 use App\Http\Controllers\Backend\ExamTemplateController;
-use App\Http\Controllers\Backend\SchoolController;
 use App\Http\Controllers\Backend\LanguageController;
 use App\Http\Controllers\Backend\ProblemBankController;
 use App\Http\Controllers\Backend\ProblemManagementController;
 use App\Http\Controllers\Backend\ProblemPackageImportController;
+use App\Http\Controllers\Backend\SchoolController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\HomeController;
@@ -33,6 +33,8 @@ use App\Models\ContestLog;
 use App\Models\ProblemBank;
 use App\Services\BocaImporterService;
 use App\Services\ContestLifecycle;
+use App\Services\ExamScheduler;
+use Carbon\Carbon;
 use Helium\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -165,7 +167,7 @@ Route::post('/login', function () {
         }
 
         $errorMessage = ($contest && $contest->start_time && now()->lt($contest->start_time))
-            ? __('Acesso bloqueado: sua maratona iniciará em :time. Aguarde o início ou a liberação da organização.', ['time' => \Carbon\Carbon::parse($contest->start_time)->format('H:i \d\e d/m/Y')])
+            ? __('Acesso bloqueado: sua maratona iniciará em :time. Aguarde o início ou a liberação da organização.', ['time' => Carbon::parse($contest->start_time)->format('H:i \d\e d/m/Y')])
             : __('Esta conta esta desabilitada. Procure a organizacao do evento.');
 
         return back()->withErrors([
@@ -390,6 +392,9 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/exams', [ExamScheduleController::class, 'index'])->name('backend.exams');
     Route::get('/exams/create', [ExamScheduleController::class, 'create'])->name('backend.exams.create');
     Route::post('/exams', [ExamScheduleController::class, 'store'])->name('backend.exams.store');
+    Route::get('/exams/{contest}', [ExamScheduleController::class, 'show'])->whereNumber('contest')->name('backend.exams.show');
+    Route::post('/exams/{contest}/cancel', [ExamScheduleController::class, 'cancel'])->whereNumber('contest')->name('backend.exams.cancel');
+    Route::delete('/exams/{contest}/teams/{team}', [ExamScheduleController::class, 'removeTeam'])->whereNumber(['contest', 'team'])->name('backend.exams.teams.remove');
 
     Route::get('/schools', [SchoolController::class, 'index'])->name('backend.schools');
     Route::post('/schools', [SchoolController::class, 'store'])->name('backend.schools.store');
@@ -551,6 +556,13 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     })->name('backend.contest.update');
 
     Route::delete('/contest/{id}/delete', function ($id) {
+        $contest = Contest::find($id);
+        if ($contest && $contest->exam_template_id !== null) {
+            app(ExamScheduler::class)->cancel($contest, auth()->id());
+
+            return redirect()->route('backend.configurations')->with('success', 'Prova cancelada com sucesso!');
+        }
+
         // Issue #190 -- nada de `hackathons` aqui: apagar a linha legada
         // dava a impressao de ter apagado a competicao mesmo quando ela
         // nunca teve uma.
