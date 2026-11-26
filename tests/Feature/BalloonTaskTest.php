@@ -165,11 +165,11 @@ class BalloonTaskTest extends TestCase
 
     public function test_practice_submissions_raise_no_balloons(): void
     {
-        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
-        $practiceSite = \App\Models\Site::factory()->create(['contest_id' => $practice->id]);
+        $practice = Contest::factory()->create(['is_practice' => true]);
+        $practiceSite = Site::factory()->create(['contest_id' => $practice->id]);
         $practiceProblem = Problem::factory()->create(['contest_id' => $practice->id]);
-        $practiceLanguage = \App\Models\Language::factory()->create(['contest_id' => $practice->id]);
-        $practiceAccepted = \App\Models\Answer::factory()->create(['contest_id' => $practice->id, 'short_name' => 'AC', 'is_accepted' => true]);
+        $practiceLanguage = Language::factory()->create(['contest_id' => $practice->id]);
+        $practiceAccepted = Answer::factory()->create(['contest_id' => $practice->id, 'short_name' => 'AC', 'is_accepted' => true]);
 
         $team = User::factory()->create(['user_type' => 'team', 'site_id' => $practiceSite->id]);
 

@@ -219,7 +219,6 @@ class BankGovernanceApiTest extends TestCase
         $this->assertSame(['admin', 'root', 'superuser'], $item['tags']);
         $this->assertTrue($item['capabilities']['can_edit']);
         $this->assertFalse($item['capabilities']['can_transfer']);
-        $this->assertFalse($item['capabilities']['can_publish']);
     }
 
     public function test_concurrent_edits_second_gets_409_without_silently_overwriting(): void

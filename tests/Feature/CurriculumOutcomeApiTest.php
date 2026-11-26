@@ -8,8 +8,6 @@ use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\ProblemBank;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Contest;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -121,6 +123,8 @@ class SecurityHeadersTest extends TestCase
 
     public function test_a_controllers_own_cache_control_is_not_overwritten(): void
     {
+        Contest::factory()->create(['is_active' => true, 'is_practice' => false]);
+
         // The reports API sets its own; the middleware must not clobber a
         // header a controller chose deliberately.
         $this->actingAs($this->createAdminUser())
@@ -131,7 +135,7 @@ class SecurityHeadersTest extends TestCase
 
     public function test_csp_is_omitted_on_server_errors_in_local_debug_mode(): void
     {
-        \Illuminate\Support\Facades\Route::get('/_test_server_error', function () {
+        Route::get('/_test_server_error', function () {
             abort(500);
         });
 

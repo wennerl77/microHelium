@@ -110,7 +110,7 @@ class LegacyTableReadsTest extends TestCase
 
     public function test_the_dashboard_never_describes_the_practice_contest(): void
     {
-        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
+        $practice = Contest::factory()->create(['is_practice' => true]);
         Problem::factory()->count(3)->create(['contest_id' => $practice->id]);
 
         // Issue #43: practice is not an event.

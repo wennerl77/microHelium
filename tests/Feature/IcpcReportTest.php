@@ -170,7 +170,7 @@ class IcpcReportTest extends TestCase
 
     public function test_the_practice_contest_has_no_standings_to_file(): void
     {
-        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
+        $practice = Contest::factory()->create(['is_practice' => true]);
 
         // Issue #43: it is not an event, and must not be reachable through
         // an event-shaped export either.
@@ -201,7 +201,7 @@ class IcpcReportTest extends TestCase
 
     public function test_the_command_refuses_the_practice_contest(): void
     {
-        $practice = \App\Models\Contest::factory()->create(['is_practice' => true]);
+        $practice = Contest::factory()->create(['is_practice' => true]);
 
         $this->artisan('contest:icpc-report', ['contest' => $practice->id])
             ->assertFailed();

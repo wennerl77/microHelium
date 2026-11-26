@@ -9,12 +9,11 @@ use App\Models\Language;
 use App\Models\Problem;
 use App\Models\Run;
 use App\Services\Clics\ContestEventRecorder;
+use App\Support\SourceFilename;
 use Helium\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-
-use App\Support\SourceFilename;
 
 /**
  * Creating a Run and handing it to the judge.
@@ -141,7 +140,7 @@ class RunSubmissionService
             $basename = 'main';
         }
 
-        return $basename . '.' . $ext;
+        return $basename.'.'.$ext;
     }
 
     /**
@@ -179,20 +178,20 @@ class RunSubmissionService
             $fallbackClass = null;
 
             foreach ($tokens as $token) {
-                if (!empty($token['decl'])) {
+                if (! empty($token['decl'])) {
                     $className = $token[4];
                     if ($depth === 0) {
                         $currentTopLevelClass = $className;
                         $fallbackClass ??= $className;
                     }
-                } elseif (!empty($token['open'])) {
+                } elseif (! empty($token['open'])) {
                     $depth++;
-                } elseif (!empty($token['close'])) {
+                } elseif (! empty($token['close'])) {
                     $depth = max(0, $depth - 1);
                     if ($depth === 0) {
                         $currentTopLevelClass = null;
                     }
-                } elseif (!empty($token['main'])) {
+                } elseif (! empty($token['main'])) {
                     if ($currentTopLevelClass !== null) {
                         return $currentTopLevelClass;
                     }
