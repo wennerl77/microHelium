@@ -121,9 +121,10 @@ class SecurityHeadersTest extends TestCase
 
     public function test_a_controllers_own_cache_control_is_not_overwritten(): void
     {
-        // The practice API sets its own; the middleware must not clobber a
+        // The reports API sets its own; the middleware must not clobber a
         // header a controller chose deliberately.
-        $this->getJson('/api/frontend/practice/problems')
+        $this->actingAs($this->createAdminUser())
+            ->getJson('/api/frontend/reports/judge-history')
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
     }

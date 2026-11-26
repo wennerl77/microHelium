@@ -1,131 +1,4 @@
 {
-  "/api/frontend/practice/problems": {
-    "items": [
-      {
-        "id": 1,
-        "short_name": "A",
-        "name": "Caminhos pela cidade",
-        "summary": "Encontre o trajeto mais curto entre os bairros de uma cidade conectada.",
-        "tags": [
-          "grafos",
-          "caminhos mínimos"
-        ],
-        "solved": false,
-        "stats": {
-          "solved_count": 38,
-          "participant_count": 62
-        }
-      },
-      {
-        "id": 2,
-        "short_name": "B",
-        "name": "Uma soma de possibilidades",
-        "summary": "Comece pelos fundamentos: leia dois valores e apresente o resultado.",
-        "tags": [
-          "introdução",
-          "aritmética"
-        ],
-        "solved": true,
-        "stats": {
-          "solved_count": 120,
-          "participant_count": 132
-        }
-      }
-    ],
-    "meta": {
-      "current_page": 1,
-      "last_page": 1,
-      "total": 2
-    }
-  },
-  "/api/frontend/practice/problems/1": {
-    "capabilities": {
-      "can_submit": true
-    },
-    "problem": {
-      "id": 1,
-      "short_name": "A",
-      "name": "Caminhos pela cidade",
-      "time_limit_ms": 2000,
-      "memory_limit_mb": 256,
-      "max_source_bytes": 102400,
-      "statement": "Uma cidade tem N bairros conectados por ruas. Sua tarefa é encontrar o menor caminho entre a escola e a biblioteca.\n\nEntrada\nA primeira linha contém N e M. As próximas M linhas descrevem uma rua e sua distância.\n\nSaída\nImprima a menor distância. Se não houver caminho, imprima -1.",
-      "examples": [
-        {
-          "input": "3 2\n1 2 4\n2 3 5",
-          "output": "9"
-        }
-      ],
-      "languages": [
-        {
-          "id": 1,
-          "name": "C++ 17"
-        },
-        {
-          "id": 2,
-          "name": "Python 3"
-        }
-      ]
-    }
-  },
-  "/api/frontend/practice/problems/2": {
-    "capabilities": {
-      "can_submit": true
-    },
-    "problem": {
-      "id": 2,
-      "short_name": "B",
-      "name": "Uma soma de possibilidades",
-      "time_limit_ms": 2000,
-      "memory_limit_mb": 256,
-      "max_source_bytes": 102400,
-      "statement": "Uma cidade tem N bairros conectados por ruas. Sua tarefa é encontrar o menor caminho entre a escola e a biblioteca.\n\nEntrada\nA primeira linha contém N e M. As próximas M linhas descrevem uma rua e sua distância.\n\nSaída\nImprima a menor distância. Se não houver caminho, imprima -1.",
-      "examples": [
-        {
-          "input": "3 2\n1 2 4\n2 3 5",
-          "output": "9"
-        }
-      ],
-      "languages": [
-        {
-          "id": 1,
-          "name": "C++ 17"
-        },
-        {
-          "id": 2,
-          "name": "Python 3"
-        }
-      ]
-    }
-  },
-  "/api/frontend/practice/history": {
-    "items": [
-      {
-        "id": 301,
-        "problem_name": "Caminhos pela cidade",
-        "language_name": "C++ 17",
-        "status": "pending",
-        "verdict": null,
-        "created_at": "2026-09-10T18:20:00Z",
-        "recovery_message": "Aguardando avaliação. Você não precisa reenviar.",
-        "detail_url": null
-      },
-      {
-        "id": 300,
-        "problem_name": "Uma soma de possibilidades",
-        "language_name": "Python 3",
-        "status": "judged",
-        "verdict": "AC",
-        "created_at": "2026-09-10T18:10:00Z",
-        "detail_url": null
-      }
-    ],
-    "meta": {
-      "current_page": 1,
-      "last_page": 1,
-      "total": 2
-    }
-  },
   "/api/frontend/similarity": {
     "items": [
       {
@@ -271,10 +144,8 @@
         "version": "1",
         "capabilities": {
           "can_edit": true,
-          "can_transfer": true,
-          "can_publish": true
-        },
-        "practice_status": "unpublished"
+          "can_transfer": true
+        }
       },
       {
         "id": 2,
@@ -288,8 +159,7 @@
         "capabilities": {
           "can_edit": false,
           "can_transfer": false
-        },
-        "practice_status": "published"
+        }
       }
     ],
     "meta": {

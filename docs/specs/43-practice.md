@@ -1,4 +1,6 @@
-# #43 — Treino Livre, fase 1
+# #43 — Treino Livre, fase 1 (REMOVIDO)
+
+> **Status: Removido.** A funcionalidade de Treino Livre foi removida do produto (rotas `/practice/*`, `/api/frontend/practice/*`, `PracticeController`, `Practice.vue`, publicação em `BankGovernance` e tabela `practice_publications`). A coluna `contests.is_practice` e as guardas `competition()` permanecem apenas como isolamento defensivo para dados legados.
 
 ## Contexto e objetivo
 
