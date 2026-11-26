@@ -1,7 +1,7 @@
 # Provas: cancelar, remover time e refazer com filtros
 
 **Slug:** `05-exam-cancel-remove-team-retake`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-25
 
 ---
