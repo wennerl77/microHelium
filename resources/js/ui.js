@@ -4,6 +4,7 @@ import { initializeDraftForms } from './ui/draft-form.js';
 import { initializeForms } from './ui/forms.js';
 import { initializeWizard } from './ui/wizard.js';
 import { initializeStatusFilters } from './ui/status-filters.js';
+import { initializeSidebarScroll } from './ui/sidebar-scroll.js';
 
 // Blade owns the document; Vue owns only its component islands.
 export function initializeUI() {
@@ -47,6 +48,7 @@ export function initializeUI() {
     sidebar?.querySelectorAll('nav a').forEach(link => {
         if (link.classList.contains('bg-primary')) link.setAttribute('aria-current', 'page');
     });
+    initializeSidebarScroll();
 
     const menu = document.getElementById('user-menu');
     const menuToggle = document.getElementById('user-menu-toggle');
