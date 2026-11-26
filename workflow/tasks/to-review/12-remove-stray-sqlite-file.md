@@ -1,7 +1,7 @@
 # Remover arquivo SQLite acidental `microhelium` da raiz do repositório
 
 **Slug:** `12-remove-stray-sqlite-file`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-26
 
 ---
