@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\RunController;
 use App\Http\Controllers\Api\ScoreboardController;
 use App\Http\Controllers\Api\TokenController;
 use App\Models\Contest;
+use App\Services\ContestClock;
+use App\Support\ContestClockPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -266,7 +268,7 @@ Route::get('/contest/current', function () {
     }
 
     if (! $contest) {
-        $contest = Contest::query()->competition()->where('is_active', true)->visibleTo($user)->first();
+        $contest = ContestClockPayload::orderedActiveFor($user)->first();
     }
 
     if (! $contest) {
@@ -282,30 +284,7 @@ Route::get('/contest/current', function () {
         return response()->json(null);
     }
 
-    return response()->json([
-        'id' => $contest->id,
-        'name' => $contest->name,
-        'start_time' => $contest->start_time?->toIso8601String(),
-        'duration' => $contest->duration,
-        'end_time' => $contest->end_time?->toIso8601String(),
-        'server_time' => now()->toIso8601String(),
-        'freeze_time' => $contest->getRawOriginal('freeze_time') ?? 60,
-        'is_running' => $contest->isRunning(),
-        'is_frozen' => $contest->isFrozen(),
-        'is_ended' => $contest->end_time !== null && now()->gt($contest->end_time),
-        'is_unfrozen' => $contest->isUnfrozen(),
-        'unfrozen_at' => $contest->unfrozen_at?->toIso8601String(),
-        'is_finalized' => $contest->isFinalized(),
-        'finalized_at' => $contest->finalized_at?->toIso8601String(),
-        // O instante do fim vem do servidor porque o cliente nao tem como
-        // calcula-lo: desde o #198 ele inclui os intervalos removidos da
-        // prova, e desde o #225 pode ter sido encurtado por um encerramento
-        // antecipado. start_time + duration nao basta mais.
-        'end_time' => $contest->end_time?->toIso8601String(),
-        // E o relogio do servidor, para a interface medir a propria
-        // defasagem em vez de confiar no relogio da maquina de quem olha.
-        'server_time' => now()->toIso8601String(),
-    ]);
+    return response()->json(ContestClockPayload::forContest($contest));
 })
     // A sessao do navegador, so nesta rota. `routes/api.php` inteiro nao tem
     // `statefulApi()`, e nao e para ter: o resto e superficie de token. Aqui
@@ -313,3 +292,13 @@ Route::get('/contest/current', function () {
     // que chega com cookie e sem token. GET, entao o VerifyCsrfToken do
     // grupo nao entra no caminho.
     ->middleware(['web', 'auth']);
+
+Route::get('/contest/clocks', function () {
+    $now = now();
+    $clock = app(ContestClock::class);
+    $contests = ContestClockPayload::orderedActiveFor(auth()->user(), $now, $clock);
+
+    return response()->json(
+        $contests->map(fn (Contest $contest) => ContestClockPayload::forContest($contest, $now, $clock))->values()
+    );
+})->middleware(['web', 'auth']);
