@@ -14,7 +14,6 @@ use App\Http\Controllers\Backend\UserController;
 use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JudgeController;
-use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PrintRequestController;
 use App\Http\Controllers\ProblemAssetController;
 use App\Http\Controllers\ProblemController;
@@ -113,10 +112,6 @@ Route::get('/ajuda', function () {
 Route::get('/wizard', function () {
     return view('wizard');
 })->middleware('auth')->name('wizard');
-
-// Issue #397 -- o seletor de idioma. Sem `auth`: a tela de entrada tambem
-// oferece o seletor, e quem ainda nao entrou e quem mais precisa ler.
-Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 // Health check
 Route::get('/up', function () {

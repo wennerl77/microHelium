@@ -335,7 +335,6 @@
 
                     <!-- Right side items -->
                     <div class="flex items-center gap-2">
-                        @include('partials.locale-switcher')
                         <!-- Theme toggle -->
                         <theme-toggle></theme-toggle>
 

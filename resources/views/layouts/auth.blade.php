@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if(!empty($cspNonce))
+        <meta property="csp-nonce" nonce="{{ $cspNonce }}">
+    @endif
     <link rel="icon" href="{{ asset('img/favicon.ico') }}">
     <title>@yield('title', __('Entrar')) · MicroHelium</title>
     @include('partials.theme-init')
@@ -38,7 +41,7 @@
         <p class="text-sm">MicroHelium · {{ __('Competições de programação') }}</p>
     </aside>
     <main id="main-content" tabindex="-1" class="auth-main">
-        <div class="auth-topbar"><div class="flex items-center gap-2 ml-auto">@include('partials.locale-switcher')<theme-toggle></theme-toggle></div></div>
+        <div class="auth-topbar"><div class="flex items-center gap-2 ml-auto"><theme-toggle></theme-toggle></div></div>
         <div class="auth-form">
             <p class="eyebrow mb-3">{{ __('BEM-VINDO À ARENA') }}</p>
             <h1>@yield('auth-title', 'MicroHelium')</h1>
