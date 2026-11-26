@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ asset('img/favicon.ico') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if(!empty($cspNonce))
+        <meta property="csp-nonce" nonce="{{ $cspNonce }}">
+    @endif
     <title>{{ config('app.name', 'MicroHelium') }} - @yield('title', __('Dashboard'))</title>
     <meta name="keywords" content="{{ __('hackathon, programação, maratona, contest') }}">
     <meta name="description" content="{{ __('MicroHelium - Sistema de Gerenciamento de Maratonas de Programação') }}">
@@ -24,7 +27,7 @@
                     <div class="sidebar-contest"><span class="eyebrow">{{ __('RELÓGIO DA COMPETIÇÃO') }}</span><contest-timer></contest-timer></div>
 
                     <!-- Navigation -->
-                    <nav aria-label="{{ __('Navegação principal') }}" class="flex-1 overflow-y-auto py-4">
+                    <nav id="sidebar-nav" aria-label="{{ __('Navegação principal') }}" class="flex-1 overflow-y-auto py-4">
                         <p class="eyebrow px-6 mb-3">{{ __('COMPETIÇÃO') }}</p>
                         <div class="px-3 space-y-1">
                             <a href="{{ Auth::check() ? '/home' : '/' }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ Request::is('home') || Request::is('/') ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground' }}">
@@ -286,6 +289,24 @@
                         </div>
                         @endif
                     </nav>
+                    <script @cspNonce>
+                        (function () {
+                            // Manter sincronizado com SIDEBAR_SCROLL_KEY em resources/js/ui/sidebar-scroll.js.
+                            var nav = document.getElementById('sidebar-nav');
+                            if (!nav) return;
+                            var raw = null;
+                            try { raw = sessionStorage.getItem('microhelium.sidebar-scroll'); } catch (_) {}
+                            var pos = raw !== null && raw !== '' ? parseInt(raw, 10) : NaN;
+                            if (!Number.isNaN(pos) && pos >= 0) {
+                                nav.scrollTop = pos;
+                                return;
+                            }
+                            var active = nav.querySelector('[aria-current="page"], a.bg-primary');
+                            if (active && typeof active.scrollIntoView === 'function') {
+                                active.scrollIntoView({ block: 'nearest' });
+                            }
+                        })();
+                    </script>
                 </div>
             </aside>
 
