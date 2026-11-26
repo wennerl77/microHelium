@@ -17,26 +17,16 @@ use RuntimeException;
 use App\Support\SourceFilename;
 
 /**
- * Creating a Run and handing it to the judge, shared by the competition
- * submit path and issue #43's practice path.
+ * Creating a Run and handing it to the judge.
  *
- * docs/specs/43-practice.md asks for exactly this split: "não reutilizar
- * diretamente SubmitController sem adaptar suas regras de horário e escopo
- * [...] reusar avaliação, validação de linguagem/fonte e isolamento do juiz
- * por serviço compartilhado com contexto explícito". So what differs between
- * the two callers -- whether a contest clock applies, whether resubmitting
- * identical source is refused -- is passed in rather than inferred here, and
- * what must not differ -- run numbering, storage layout, dispatch -- lives
- * here once.
+ * Centralizes duplicate detection, run numbering, storage layout, event
+ * recording, and judge dispatch for competition submissions.
  */
 class RunSubmissionService
 {
     /**
-     * @param  bool  $rejectDuplicateSource  Competition submissions refuse an
-     *                                       identical resubmission (it is almost always a double-click and it
-     *                                       pollutes the scoreboard). Practice allows it: retrying the same code
-     *                                       after an infrastructure failure is legitimate there, and #43's
-     *                                       accidental-double-submit protection is the Idempotency-Key instead.
+     * @param  bool  $rejectDuplicateSource  Refuse an identical resubmission
+     *                                       (almost always a double-click that pollutes the scoreboard).
      *
      * @throws DuplicateSubmissionException
      */
@@ -92,9 +82,6 @@ class RunSubmissionService
                     'filename' => $filename,
                     'source_file' => $path,
                     'source_hash' => $sourceHash,
-                    // 0 for practice: the practice contest has no start_time,
-                    // so getContestTime() is 0 by construction rather than by
-                    // a special case here.
                     'contest_time' => $contest->getContestTime(),
                     'status' => 'pending',
                 ]);

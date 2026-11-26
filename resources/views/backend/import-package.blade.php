@@ -80,10 +80,6 @@
                         <option value="{{ $id }}" @selected(old('contest_id') == $id)>{{ $name }}</option>
                     @endforeach
                 </select>
-                {{-- A prova de treino (#43) nao aparece: os problemas dela sao
-                     instantaneos versionados publicados pelo PracticePublisher,
-                     e um problema posto a mao ali diverge da biblioteca. --}}
-                <small>A prova de treino não recebe problema importado à mão.</small>
                 @error('contest_id')<p class="feature-message feature-error">{{ $message }}</p>@enderror
             </div>
 
