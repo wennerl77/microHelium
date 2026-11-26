@@ -1,7 +1,7 @@
 # Relógio da competição legível no tema claro
 
 **Slug:** `08-contest-clock-light-theme`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-25
 
 ---
@@ -85,3 +85,14 @@ O bloco de estilo atual passa a valer só em `.dark .sidebar-contest`, que tamb�
 
 - AC-3 conferido nos dois temas (screenshots anexados à revisão).
 - `npm run test:frontend`, `npm run build` e `php artisan test` passam.
+
+---
+
+## Summary
+
+- `.sidebar-contest` base agora usa `--color-primary-soft` (`#e4f4fb`), `--color-border` (`#d8e0e8`), `--color-foreground` (`#201c19`) e `.eyebrow` com `--color-primary` (`#056e96`), sem sobrescrever tokens de estado.
+- `.dark .sidebar-contest` preserva o visual arena (`--arena-bg: #07152a`, `--arena-line`, `#ffffff`, `--arena-cyan` no `.eyebrow`) e explicita `--color-warning-soft: #3a310b`.
+- `ContestTimer.vue` não precisou de alterações (AC-4 preservado).
+- Contraste medido (WCAG AA ≥ 4.5:1):
+  - **Tema claro (`#e4f4fb`):** `foreground` 15.01:1, `primary` / eyebrow / "Tentar novamente" 5.07:1, `muted-foreground` (carregando, começa em, encerrada, finalizada, sem competição, indisponível) 6.72:1, `warning` (≤ 15 min) 5.46:1, `destructive` (≤ 5 min) 5.41:1, selo "Placar congelado" (`#8a5600` sobre `#fff7cc`) 5.69:1.
+  - **Tema escuro (`#07152a`):** `foreground` 18.27:1, `primary` / eyebrow 11.33:1, `muted-foreground` 7.88:1, `warning` 13.20:1, `destructive` 9.45:1, selo "Placar congelado" (`#ffd900` sobre `#3a310b`) 9.35:1.
