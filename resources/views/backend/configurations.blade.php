@@ -46,8 +46,9 @@
                             <td class="px-4 py-3 text-sm text-muted-foreground">{{ $contest->start_time ?? '-' }}</td>
                             <td class="px-4 py-3 text-sm text-muted-foreground">{{ $contest->start_time ? \Carbon\Carbon::parse($contest->start_time)->addMinutes((int) $contest->duration) : '-' }}</td>
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <a class="button-secondary" href="{{ route('backend.contest.operations', $contest) }}">Operações<span class="sr-only">: {{ $contest->name }}</span></a>
+                                    <a class="button-secondary" href="{{ route('backend.exercises', ['contest_id' => $contest->id]) }}">Problemas desta competição<span class="sr-only">: {{ $contest->name }}</span></a>
                                     @if(!$contest->is_active && !$contest->isFinalized())
                                     <form data-confirm="Selecionar {{ $contest->name }} como competição ativa? A competição selecionada anteriormente será desativada." action="/backend/contest/{{ $contest->id }}/activate" method="POST" class="inline">
                                         @csrf

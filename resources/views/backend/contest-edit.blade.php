@@ -4,7 +4,7 @@
 
 @section('description', 'Ajuste os dados, limites e regras desta maratona.')
 
-@section('page-actions')<a href="{{ route('backend.configurations') }}" class="button-secondary">← Voltar às configurações</a>@endsection
+@section('page-actions')<a href="{{ route('backend.exercises', ['contest_id' => $contest->id]) }}" class="button-secondary">Problemas desta competição</a><a href="{{ route('backend.configurations') }}" class="button-secondary">← Voltar às configurações</a>@endsection
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
