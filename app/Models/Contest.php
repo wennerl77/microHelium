@@ -6,9 +6,11 @@ use App\Services\ContestClock;
 use Helium\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class Contest extends Model
 {
@@ -71,7 +73,7 @@ class Contest extends Model
     protected static function booted(): void
     {
         static::creating(function (self $contest) {
-            $contest->uuid ??= (string) \Illuminate\Support\Str::uuid();
+            $contest->uuid ??= (string) Str::uuid();
         });
     }
 
@@ -189,9 +191,15 @@ class Contest extends Model
     }
 
     /** @return HasMany<Site, $this> */
-    public function examTemplate(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function examTemplate(): BelongsTo
     {
         return $this->belongsTo(ExamTemplate::class);
+    }
+
+    /** @return HasMany<ExamParticipation, $this> */
+    public function examParticipations(): HasMany
+    {
+        return $this->hasMany(ExamParticipation::class);
     }
 
     public function sites(): HasMany
