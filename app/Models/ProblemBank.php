@@ -59,16 +59,6 @@ class ProblemBank extends Model
     }
 
     /**
-     * Issue #43 -- every practice publication this entry has ever had,
-     * open or closed (docs/specs/43-practice.md).
-     */
-    /** @return HasMany<PracticePublication, $this> */
-    public function practicePublications(): HasMany
-    {
-        return $this->hasMany(PracticePublication::class);
-    }
-
-    /**
      * Issue #396 -- habilidades de currículos oficiais que este problema
      * exercita (docs/specs/396-curriculos-oficiais.md). N:N porque o mesmo
      * problema pode ser `EF06CO02` na BNCC e um item de KS3 ao mesmo tempo.
@@ -80,14 +70,6 @@ class ProblemBank extends Model
             ->withTimestamps()
             ->orderBy('curriculum_outcomes.curriculum_framework_id')
             ->orderBy('curriculum_outcomes.position');
-    }
-
-    public function activePracticePublication(): ?PracticePublication
-    {
-        return $this->practicePublications()
-            ->whereNull('unpublished_at')
-            ->latest('published_at')
-            ->first();
     }
 
     public function scopeActive($query)
