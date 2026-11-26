@@ -5,7 +5,23 @@
 @section('description', 'Gerencie participantes, credenciais e perfis de acesso.')
 
 @section('content')
-<a href="/backend/managed-accounts" class="button-secondary mb-5">Contas gerenciadas e privacidade</a>
+@include('partials.section-tabs', [
+    'ariaLabel' => __('Usuários'),
+    'tabs' => [
+        [
+            'label' => __('Usuários'),
+            'url' => '/backend/users',
+            'active' => true,
+            'visible' => true,
+        ],
+        [
+            'label' => __('Contas gerenciadas'),
+            'url' => '/backend/managed-accounts',
+            'active' => false,
+            'visible' => Auth::check() && Auth::user()->isAdmin(),
+        ],
+    ],
+])
 <div class="space-y-6">
     <div class="bg-card rounded-lg border border-border shadow-sm">
         <div class="p-6 border-b border-border">
