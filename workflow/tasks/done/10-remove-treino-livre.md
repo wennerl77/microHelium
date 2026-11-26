@@ -1,8 +1,9 @@
 # Remover o "Treino Livre"
 
 **Slug:** `10-remove-treino-livre`
-**Status:** `in-progress`
+**Status:** `done`
 **Created:** 2026-11-25
+**Reviewed:** 2026-11-26
 
 ---
 

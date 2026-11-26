@@ -1,7 +1,7 @@
 # Consolidar o menu de Administração (Problemas e Participantes)
 
 **Slug:** `11-admin-menu-consolidation`
-**Status:** `todo`
+**Status:** `in-progress`
 **Created:** 2026-11-25
 
 ---
