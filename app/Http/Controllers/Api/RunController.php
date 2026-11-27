@@ -28,7 +28,7 @@ class RunController extends Controller
         $runs = Run::query()
             ->when($contestId, fn ($q) => $q->where('contest_id', $contestId))
             ->when(! $user->isAdmin() && ! $user->isJudge(), fn ($q) => $q->where('user_id', $user->user_id))
-            ->with(['problem:id,short_name,name', 'language:id,name', 'answer:id,name,short_name,is_accepted', 'user:user_id,fullname', 'contest:id,verification_required'])
+            ->with(['problem:id,short_name,name', 'language:id,name', 'answer:id,name,short_name,is_accepted', 'user:user_id,fullname', 'contest'])
             ->orderByDesc('created_at')
             ->paginate(20);
 

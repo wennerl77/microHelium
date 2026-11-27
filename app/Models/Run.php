@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Clics\FreezeWindow;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -165,6 +166,21 @@ class Run extends Model
     }
 
     /**
+     * Indica se este envio caiu na janela de congelamento ativa da sede
+     * enquanto o placar ainda não foi descongelado.
+     */
+    public function isFrozenFromViewer(): bool
+    {
+        $contest = $this->contest;
+
+        if (! $contest || $contest->unfrozen_at !== null) {
+            return false;
+        }
+
+        return app(FreezeWindow::class)->covers($contest, $this);
+    }
+
+    /**
      * Issue #138 -- may this viewer be shown this run's verdict?
      *
      * One definition, used by every team-facing path, because the audit for
@@ -185,10 +201,14 @@ class Run extends Model
      * (App\Http\Middleware\AuthenticateWebcastCredential never calls
      * Auth::login(), so auth()->user() is null on that route), which is a
      * broadcast and the last place an unreleased verdict should surface.
+     *
+     * Durante o congelamento ativo (`unfrozen_at === null`), submissões
+     * enviadas após o corte da sede também ficam ocultas para visualizadores
+     * não-staff (incluindo a própria equipe) no padrão ICPC/BOCA.
      */
     public function verdictVisibleTo(?User $viewer): bool
     {
-        if (! $this->isVerdictWithheld()) {
+        if (! $this->isVerdictWithheld() && ! $this->isFrozenFromViewer()) {
             return true;
         }
 
