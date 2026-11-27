@@ -31,3 +31,37 @@ test('a pre-start snapshot does not label the next minute as ended', () => {
     const timer = state(data, Date.parse('2026-09-15T12:00:10Z'));
     assert.equal(timer.ended, false); assert.equal(timer.statusLabel, 'Tempo restante');
 });
+
+test('phase transitions trigger reload when reloadOnTransition is enabled', () => {
+    let reloads = 0;
+    const context = {
+        reloadOnTransition: true,
+        reloading: false,
+        triggerReload() {
+            if (this.reloading) return;
+            this.reloading = true;
+            reloads += 1;
+        },
+    };
+
+    Timer.watch.phase.call(context, 'live', null);
+    assert.equal(reloads, 0);
+
+    Timer.watch.phase.call(context, 'live', 'upcoming');
+    assert.equal(reloads, 1);
+
+    Timer.watch.phase.call(context, 'ended', 'live');
+    assert.equal(reloads, 1);
+
+    context.reloadOnTransition = false;
+    context.reloading = false;
+    Timer.watch.phase.call(context, 'ended', 'live');
+    assert.equal(reloads, 1);
+});
+
+test('phase computed reflects upcoming, live, and ended states', () => {
+    const data = { start_time: '2026-09-15T12:00:00Z', server_time: '2026-09-15T11:59:50Z', duration: 60, is_running: false, is_frozen: false };
+    assert.equal(state(data, Date.parse('2026-09-15T11:59:55Z')).phase, 'upcoming');
+    assert.equal(state(data, Date.parse('2026-09-15T12:00:05Z')).phase, 'live');
+    assert.equal(state(data, Date.parse('2026-09-15T13:00:05Z')).phase, 'ended');
+});

@@ -20,6 +20,7 @@ export default {
         freezeTime: { type: Number, default: 60 },
         contest: { type: Object, default: null },
         controlled: { type: Boolean, default: false },
+        reloadOnTransition: { type: Boolean, default: false },
     },
     data() {
         const isControlled = this.controlled || this.contest !== null;
@@ -32,6 +33,7 @@ export default {
             loading: !isControlled,
             failed: false,
             request: null,
+            reloading: false,
         };
     },
     watch: {
@@ -47,6 +49,12 @@ export default {
                 this.failed = false;
             },
         },
+        phase(newPhase, oldPhase) {
+            if (!this.reloadOnTransition) return;
+            if (oldPhase && newPhase && oldPhase !== newPhase) {
+                this.triggerReload();
+            }
+        },
     },
     computed: {
         contestStartTime() { return this.contestData?.start_time ?? this.startTime; },
@@ -57,6 +65,7 @@ export default {
         elapsed() { return Math.floor((this.now - this.start) / 1000); },
         upcoming() { return this.elapsed < 0; },
         ended() { return this.contestData?.is_finalized === true || (this.contestData?.is_running === false && Date.parse(this.contestData?.server_time) >= this.start) || this.now >= this.end; },
+        phase() { return !this.hasContest ? null : this.upcoming ? 'upcoming' : this.ended ? 'ended' : 'live'; },
         frozen() {
             if (typeof this.contestData?.is_frozen === 'boolean') return this.contestData.is_frozen;
             return this.freezeTime > 0 && this.elapsed >= (this.contestDuration - this.freezeTime) * 60;
@@ -79,6 +88,13 @@ export default {
     beforeUnmount() { clearInterval(this.timer); clearInterval(this.refresh); this.request?.abort(); },
     methods: {
         t,
+        triggerReload() {
+            if (this.reloading) return;
+            this.reloading = true;
+            if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
+                window.location.reload();
+            }
+        },
         async fetchContestData() {
             this.request?.abort();
             const request = new AbortController();
