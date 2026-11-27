@@ -5,6 +5,7 @@ use App\Http\Middleware\AuthenticateWebcastCredential;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\ClicsHeaders;
 use App\Http\Middleware\EnsureAccountIsEnabled;
+use App\Http\Middleware\EnsureContestRunningForTeams;
 use App\Http\Middleware\SecurityHeaders;
 use Helium\Http\Middleware\IsAdminMiddleware;
 use Illuminate\Foundation\Application;
@@ -98,6 +99,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'webcast.auth' => AuthenticateWebcastCredential::class,
             'judgehost.auth' => AuthenticateJudgehost::class,
+            'contest.running' => EnsureContestRunningForTeams::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

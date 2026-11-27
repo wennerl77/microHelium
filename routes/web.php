@@ -55,68 +55,70 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-Route::get('/home', [HomeController::class, 'index'])->middleware('auth')->name('home');
+Route::middleware(['auth', 'contest.running'])->group(function () {
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-// Profile (own account, any authenticated role)
-Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
-Route::put('/profile', [ProfileController::class, 'update'])->middleware('auth')->name('profile.update');
-// Issue #395 -- o titular baixa os proprios dados (LGPD art. 18).
-Route::get('/profile/export', [ProfileController::class, 'export'])->middleware('auth')->name('profile.export');
+    // Profile (own account, any authenticated role)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // Issue #395 -- o titular baixa os proprios dados (LGPD art. 18).
+    Route::get('/profile/export', [ProfileController::class, 'export'])->name('profile.export');
 
-// Problems (real BOCA-schema Problem model, scoped to the user's contest)
-Route::get('/exercises', [ProblemController::class, 'index'])->middleware('auth')->name('exercises');
+    // Problems (real BOCA-schema Problem model, scoped to the user's contest)
+    Route::get('/exercises', [ProblemController::class, 'index'])->name('exercises');
 
-Route::get('/exercise/{problem}', [ProblemController::class, 'show'])->middleware('auth')->name('exercise.show');
+    Route::get('/exercise/{problem}', [ProblemController::class, 'show'])->name('exercise.show');
 
-Route::get('/exercise/{problem}/enunciado', [ProblemController::class, 'statement'])->middleware('auth')->name('exercise.statement');
+    Route::get('/exercise/{problem}/enunciado', [ProblemController::class, 'statement'])->name('exercise.statement');
 
-Route::get('/problem-assets/{uuid}', [ProblemAssetController::class, 'show'])->middleware('auth')->name('problem-assets.show');
+    Route::get('/problem-assets/{uuid}', [ProblemAssetController::class, 'show'])->name('problem-assets.show');
 
-// Scoreboard
-Route::get('/scoreboard', [ScoreboardController::class, 'index'])->middleware('auth')->name('scoreboard');
+    // Scoreboard
+    Route::get('/scoreboard', [ScoreboardController::class, 'index'])->name('scoreboard');
+
+    // Scoreboard Export (CSV)
+    Route::get('/scoreboard/export', [ScoreboardController::class, 'export'])->name('scoreboard.export');
+
+    // Clarifications
+    // Issue #135: a clarification answer is problem information -- "n can be
+    // zero", "the input is sorted" -- written by the jury for the teams in the
+    // contest. The POST already required auth; the GET did not, so anyone on the
+    // internet could read the jury's answers live without an account. Asking
+    // required a login, reading did not.
+    Route::get('/clarifications', [ClarificationController::class, 'index'])->name('clarifications');
+
+    Route::post('/clarifications', [ClarificationController::class, 'store']);
+
+    // Submissions
+    Route::get('/submissions', [SubmissionController::class, 'index'])->name('submissions');
+
+    Route::get('/submission/{run}', [SubmissionController::class, 'show'])->name('submission.show');
+    // Issue #268 -- baixar o fonte. E o unico jeito util quando ele e binario:
+    // um `.sb3` e um ZIP, e renderiza-lo num `<pre>` despeja centenas de KB de
+    // U+FFFD no HTML.
+    Route::get('/submission/{run}/source', [SubmissionController::class, 'source'])->name('submission.source');
+
+    // Submit solution -- creates a real Run and dispatches it to the auto-judge
+    // queue (see App\Http\Controllers\SubmitController). Previously this was a
+    // stub that wrote a 'pending' row to the legacy exercise_team table and
+    // never actually judged anything.
+    Route::get('/submit/{problem}', [SubmitController::class, 'create'])->name('exercise.submit');
+
+    Route::post('/submit/{problem}', [SubmitController::class, 'store']);
+
+    // Help page
+    Route::get('/ajuda', function () {
+        return view('more-info');
+    })->name('ajuda');
+
+    Route::get('/wizard', function () {
+        return view('wizard');
+    })->name('wizard');
+});
+
 Route::get('/scoreboard/resolver', [ScoreboardResolverController::class, 'index'])
     ->middleware(['auth', 'role:admin,judge,staff'])
     ->name('scoreboard.resolver');
-
-// Scoreboard Export (CSV)
-Route::get('/scoreboard/export', [ScoreboardController::class, 'export'])->middleware('auth')->name('scoreboard.export');
-
-// Clarifications
-// Issue #135: a clarification answer is problem information -- "n can be
-// zero", "the input is sorted" -- written by the jury for the teams in the
-// contest. The POST already required auth; the GET did not, so anyone on the
-// internet could read the jury's answers live without an account. Asking
-// required a login, reading did not.
-Route::get('/clarifications', [ClarificationController::class, 'index'])
-    ->middleware('auth')->name('clarifications');
-
-Route::post('/clarifications', [ClarificationController::class, 'store'])->middleware('auth');
-
-// Submissions
-Route::get('/submissions', [SubmissionController::class, 'index'])->middleware('auth')->name('submissions');
-
-Route::get('/submission/{run}', [SubmissionController::class, 'show'])->middleware('auth')->name('submission.show');
-// Issue #268 -- baixar o fonte. E o unico jeito util quando ele e binario:
-// um `.sb3` e um ZIP, e renderiza-lo num `<pre>` despeja centenas de KB de
-// U+FFFD no HTML.
-Route::get('/submission/{run}/source', [SubmissionController::class, 'source'])->middleware('auth')->name('submission.source');
-
-// Submit solution -- creates a real Run and dispatches it to the auto-judge
-// queue (see App\Http\Controllers\SubmitController). Previously this was a
-// stub that wrote a 'pending' row to the legacy exercise_team table and
-// never actually judged anything.
-Route::get('/submit/{problem}', [SubmitController::class, 'create'])->middleware('auth')->name('exercise.submit');
-
-Route::post('/submit/{problem}', [SubmitController::class, 'store'])->middleware('auth');
-
-// Help page
-Route::get('/ajuda', function () {
-    return view('more-info');
-})->middleware('auth')->name('ajuda');
-
-Route::get('/wizard', function () {
-    return view('wizard');
-})->middleware('auth')->name('wizard');
 
 // Health check
 Route::get('/up', function () {
@@ -296,9 +298,11 @@ Route::post('/site/clarifications/{clarification}/answer', [SiteController::clas
 // Issue #94 -- a team sends a file to the staff print queue. Team-only and
 // rate limited: a five-hour contest with two hundred teams is a queue
 // anyone could flood.
-Route::get('/print', [PrintRequestController::class, 'create'])->name('print.create');
+Route::get('/print', [PrintRequestController::class, 'create'])
+    ->middleware(['auth', 'contest.running'])
+    ->name('print.create');
 Route::post('/print', [PrintRequestController::class, 'store'])
-    ->middleware('throttle:10,60')
+    ->middleware(['auth', 'contest.running', 'throttle:10,60'])
     ->name('print.store');
 
 // Issue #139 -- BOCA's S.O.S. button (src/team/task.php). Team-only, and
@@ -307,9 +311,11 @@ Route::post('/print', [PrintRequestController::class, 'store'])
 // index in the sos_calls migration), not a cooldown. A cooldown would mean
 // telling a team with a dead machine to wait, which is the one answer this
 // button must never give.
-Route::get('/sos', [SosController::class, 'create'])->name('sos.create');
+Route::get('/sos', [SosController::class, 'create'])
+    ->middleware(['auth', 'contest.running'])
+    ->name('sos.create');
 Route::post('/sos', [SosController::class, 'store'])
-    ->middleware('throttle:20,1')
+    ->middleware(['auth', 'contest.running', 'throttle:20,1'])
     ->name('sos.store');
 
 // Issue #88 -- the contest audit log. Outside the admin-only backend group
