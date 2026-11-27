@@ -1,7 +1,7 @@
 # Ocultar vereditos da própria equipe após o congelamento do placar
 
 **Slug:** `mask-team-verdicts-during-freeze`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-27
 
 ---
