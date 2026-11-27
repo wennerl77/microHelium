@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Answer;
+use App\Models\Contest;
+use App\Models\Language;
+use App\Models\Problem;
+use App\Models\Run;
+use App\Models\Site;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -25,7 +31,7 @@ class SubmissionControllerTest extends TestCase
     public function test_authenticated_user_can_view_submissions()
     {
         $user = $this->createTestUser();
-        
+
         // Mocking the database schema and data for the test
         $this->setupDatabaseForSubmissions($user->user_id);
 
@@ -39,7 +45,7 @@ class SubmissionControllerTest extends TestCase
         $response->assertViewHas('totalCount', 1);
         $response->assertViewHas('acceptedCount', 1);
     }
-    
+
     /**
      * Helper to set up the complex database state needed for submissions
      */
@@ -65,5 +71,87 @@ class SubmissionControllerTest extends TestCase
             'contest_time' => 120,
             'status' => 'judged',
         ]);
+    }
+
+    public function test_post_freeze_verdicts_are_masked_for_team_until_unfreeze(): void
+    {
+        $contest = Contest::factory()->create([
+            'duration' => 300,
+            'freeze_time' => 60,
+            'unfrozen_at' => null,
+        ]);
+        $site = Site::factory()->create(['contest_id' => $contest->id]);
+        $problem = Problem::factory()->create(['contest_id' => $contest->id]);
+        $language = Language::factory()->create(['contest_id' => $contest->id]);
+        $answer = Answer::factory()->create([
+            'contest_id' => $contest->id,
+            'short_name' => 'AC',
+            'is_accepted' => true,
+        ]);
+
+        $team = $this->createTestUser([
+            'user_type' => 'team',
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+        ]);
+
+        $preFreezeRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problem->id,
+            'language_id' => $language->id,
+            'answer_id' => $answer->id,
+            'status' => 'judged',
+            'contest_time' => 1000,
+            'auto_judge_result' => 'AC',
+            'auto_judge_stdout' => 'secret output',
+            'auto_judge_stderr' => 'secret err',
+        ]);
+
+        $postFreezeRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problem->id,
+            'language_id' => $language->id,
+            'answer_id' => $answer->id,
+            'status' => 'judged',
+            'contest_time' => 15000,
+            'auto_judge_result' => 'AC',
+            'auto_judge_stdout' => 'secret output',
+            'auto_judge_stderr' => 'secret err',
+        ]);
+
+        // Durante o freeze: apenas o envio pré-freeze aparece como AC; pós-freeze fica mascarado
+        $response = $this->actingAs($team)->get(route('submissions'));
+        $response->assertStatus(200);
+        $response->assertViewHas('totalCount', 2);
+        $response->assertViewHas('acceptedCount', 1);
+        $response->assertViewHas('submissions', function ($submissions) use ($preFreezeRun, $postFreezeRun) {
+            $pre = $submissions->firstWhere('id', $preFreezeRun->id);
+            $post = $submissions->firstWhere('id', $postFreezeRun->id);
+
+            return $pre->status === 'judged'
+                && $pre->result === 'AC'
+                && $post->status === 'judging'
+                && $post->result === null
+                && $post->answer_id === null
+                && $post->auto_judge_result === null
+                && $post->auto_judge_stdout === null
+                && $post->auto_judge_stderr === null;
+        });
+
+        // Após o descongelamento: ambos aparecem com veredito real
+        $contest->update(['unfrozen_at' => now()]);
+
+        $afterUnfreeze = $this->actingAs($team)->get(route('submissions'));
+        $afterUnfreeze->assertStatus(200);
+        $afterUnfreeze->assertViewHas('acceptedCount', 2);
+        $afterUnfreeze->assertViewHas('submissions', function ($submissions) use ($postFreezeRun) {
+            $post = $submissions->firstWhere('id', $postFreezeRun->id);
+
+            return $post->status === 'judged' && $post->result === 'AC';
+        });
     }
 }

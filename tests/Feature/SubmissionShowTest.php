@@ -7,8 +7,8 @@ use App\Models\Contest;
 use App\Models\Language;
 use App\Models\Problem;
 use App\Models\Run;
+use App\Models\Site;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SubmissionShowTest extends TestCase
@@ -63,5 +63,98 @@ class SubmissionShowTest extends TestCase
         $response = $this->actingAs($admin)->get("/submission/{$run->id}");
 
         $response->assertStatus(200);
+    }
+
+    public function test_post_freeze_verdict_is_masked_on_show_api_and_export_for_team_but_visible_to_staff(): void
+    {
+        $contest = Contest::factory()->create([
+            'duration' => 300,
+            'freeze_time' => 60,
+            'unfrozen_at' => null,
+        ]);
+        $site = Site::factory()->create(['contest_id' => $contest->id]);
+        $problem = Problem::factory()->create(['contest_id' => $contest->id]);
+        $language = Language::factory()->create(['contest_id' => $contest->id]);
+        $answer = Answer::factory()->create(['contest_id' => $contest->id, 'short_name' => 'AC', 'is_accepted' => true]);
+
+        $owner = $this->createTestUser([
+            'user_type' => 'team',
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+        ]);
+        $admin = $this->createAdminUser(['contest_id' => $contest->id]);
+
+        $preFreezeRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $owner->user_id,
+            'problem_id' => $problem->id,
+            'language_id' => $language->id,
+            'answer_id' => $answer->id,
+            'status' => 'judged',
+            'contest_time' => 1000,
+            'source_file' => 'sources/does-not-exist.c',
+        ]);
+
+        $postFreezeRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $owner->user_id,
+            'problem_id' => $problem->id,
+            'language_id' => $language->id,
+            'answer_id' => $answer->id,
+            'status' => 'judged',
+            'contest_time' => 15000,
+            'auto_judge_result' => 'AC',
+            'auto_judge_stdout' => 'leaked stdout',
+            'auto_judge_stderr' => 'leaked stderr',
+            'source_file' => 'sources/does-not-exist.c',
+        ]);
+
+        // /submission/{run}
+        $showPre = $this->actingAs($owner)->get("/submission/{$preFreezeRun->id}");
+        $showPre->assertStatus(200);
+        $showPre->assertViewHas('run', fn (Run $r) => $r->status === 'judged' && $r->answer_id === $answer->id);
+
+        $showPost = $this->actingAs($owner)->get("/submission/{$postFreezeRun->id}");
+        $showPost->assertStatus(200);
+        $showPost->assertViewHas('run', fn (Run $r) => $r->status === 'judging'
+            && $r->answer_id === null
+            && $r->auto_judge_result === null
+            && $r->auto_judge_stdout === null
+            && $r->auto_judge_stderr === null);
+
+        // Staff continua vendo o veredito real
+        $showStaff = $this->actingAs($admin)->get("/submission/{$postFreezeRun->id}");
+        $showStaff->assertStatus(200);
+        $showStaff->assertViewHas('run', fn (Run $r) => $r->status === 'judged' && $r->answer_id === $answer->id);
+
+        // /api/runs/{run} e /api/runs
+        $apiShow = $this->actingAs($owner)->getJson("/api/runs/{$postFreezeRun->id}");
+        $apiShow->assertStatus(200);
+        $apiShow->assertJsonPath('status', 'judging');
+        $apiShow->assertJsonPath('answer_id', null);
+
+        $apiIndex = $this->actingAs($owner)->getJson('/api/runs');
+        $apiIndex->assertStatus(200);
+        $items = collect($apiIndex->json('data'));
+        $this->assertSame('judged', $items->firstWhere('id', $preFreezeRun->id)['status']);
+        $this->assertSame('judging', $items->firstWhere('id', $postFreezeRun->id)['status']);
+        $this->assertNull($items->firstWhere('id', $postFreezeRun->id)['answer_id']);
+
+        // /profile/export
+        $export = $this->actingAs($owner)->getJson('/profile/export');
+        $export->assertStatus(200);
+        $exportedRuns = collect($export->json('submissoes'));
+        $exportedPost = $exportedRuns->firstWhere('numero', $postFreezeRun->run_number);
+        $this->assertNotNull($exportedPost);
+        $this->assertSame('judging', $exportedPost['status']);
+        $this->assertNull($exportedPost['veredito']);
+
+        // Após unfreeze: veredito visível
+        $contest->update(['unfrozen_at' => now()]);
+        $showAfterUnfreeze = $this->actingAs($owner)->get("/submission/{$postFreezeRun->id}");
+        $showAfterUnfreeze->assertStatus(200);
+        $showAfterUnfreeze->assertViewHas('run', fn (Run $r) => $r->status === 'judged' && $r->answer_id === $answer->id);
     }
 }
