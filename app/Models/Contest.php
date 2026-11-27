@@ -129,7 +129,7 @@ class Contest extends Model
     /**
      * Determines whether the given user may see the problems/questions of this contest.
      * Staff (admins/judges) can always view them.
-     * Regular users (students/teams) may only see problems after the contest has started.
+     * Regular users (students/teams) may only see problems while the contest is running for their site.
      */
     public function maySeeProblems(?User $user): bool
     {
@@ -141,7 +141,9 @@ class Contest extends Model
             return true;
         }
 
-        return $this->hasStarted();
+        $siteId = $user?->site_id !== null ? (int) $user->site_id : null;
+
+        return app(ContestClock::class)->isRunningFor($this, $siteId);
     }
 
     /**

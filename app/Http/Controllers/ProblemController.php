@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Contest;
 use App\Models\Problem;
 use App\Models\Score;
+use App\Support\ContestClockPayload;
+use App\Support\ContestResolver;
 use Helium\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -45,9 +48,11 @@ class ProblemController extends Controller
      * replacing the old Exercise-table listing that had no relation to the
      * actual judging pipeline.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $contest = $this->resolveContest();
+        $user = auth()->user();
+        $requestedId = $request->integer('contest_id') ?: null;
+        ['contests' => $contests, 'contest' => $contest] = ContestResolver::resolve($user, $requestedId);
 
         // Issue #135: show() has always applied a visibility rule -- a guest
         // sees a problem only when its contest is_public -- and index() did
@@ -81,6 +86,8 @@ class ProblemController extends Controller
 
         return view('exercises.index', [
             'contest' => $contest,
+            'contests' => $contests,
+            'contestClock' => $contest ? ContestClockPayload::forContest($contest) : null,
             'problems' => $problems,
             'solvedProblemIds' => $solvedProblemIds,
             'notStartedYet' => $notStartedYet,
@@ -174,24 +181,6 @@ class ProblemController extends Controller
     }
 
     /**
-     * The active public contest the current user belongs to (falling back to
-     * the first active contest so admins/spectators without a contest_id can
-     * still browse problems).
-     */
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user?->contest_id) {
-            return Contest::find($user->contest_id);
-        }
-
-        // Issue #43: the technical practice contest is never "the active
-        // contest" of an event (docs/specs/43-practice.md).
-        return Contest::query()->competition()->where('is_active', true)->first();
-    }
-
-    /**
      * Issue #135 -- may the current viewer see this contest's problems?
      *
      * The single rule behind both the listing and the detail page, in this
@@ -248,7 +237,7 @@ class ProblemController extends Controller
             return true;
         }
 
-        return $contest->start_time !== null && now()->gte($contest->start_time);
+        return $contest->maySeeProblems($user);
     }
 
     public static function canAccessStatementFor(Problem $problem, ?User $user): bool
