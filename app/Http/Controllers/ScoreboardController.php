@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\Leaderboard;
+use App\Models\Problem;
 use App\Models\Run;
+use App\Models\Site;
 use App\Services\ContestClock;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,8 +26,20 @@ class ScoreboardController extends Controller
     public function index()
     {
         $contest = $this->resolveContest();
-        $problems = $contest ? $contest->problems()->orderBy('short_name')->get() : collect();
-        $entries = $this->buildScoreboard($contest);
+        $problems = $contest
+            ? $contest->problems()->where('is_fake', false)->reorder()->inContestOrder()->get()
+            : collect();
+        $frozen = $this->isFrozenFor($contest);
+        $entries = $this->buildScoreboard($contest, $frozen);
+
+        $viewer = auth()->user();
+        $currentUserId = $viewer !== null ? (int) $viewer->user_id : null;
+        $currentUserInScoreboard = $currentUserId !== null
+            && collect($entries)->contains(fn (array $e): bool => (int) $e['user_id'] === $currentUserId);
+
+        $summary = $this->buildSummary($contest, $problems, $entries, $frozen);
+        $problemStats = $this->buildProblemStats($problems, $entries);
+        $balloonColors = $this->buildBalloonColors($problems);
 
         return view('scoreboard', [
             'contest' => $contest,
@@ -32,7 +47,12 @@ class ScoreboardController extends Controller
             'entries' => $entries,
             // Issue #211: a pagina precisa DIZER que esta congelada. Um
             // placar que esconde sem avisar e um placar errado.
-            'frozen' => $this->isFrozenFor($contest),
+            'frozen' => $frozen,
+            'summary' => $summary,
+            'problemStats' => $problemStats,
+            'balloonColors' => $balloonColors,
+            'currentUserId' => $currentUserId,
+            'currentUserInScoreboard' => $currentUserInScoreboard,
         ]);
     }
 
@@ -74,12 +94,12 @@ class ScoreboardController extends Controller
      * `fullname` is a user-controlled registration field. A value like
      * `=HYPERLINK("http://evil")` opened in Excel/Sheets is interpreted as a
      * formula (CSV/formula injection) rather than plain text -- prefix a
-     * leading =, +, -, or @ with a single quote so spreadsheet apps treat
-     * the cell as text.
+     * leading =, +, -, @, tab, or CR with a single quote so spreadsheet apps
+     * treat the cell as text.
      */
     private function csvSafe(string $value): string
     {
-        if (preg_match('/^[=+\-@]/', $value)) {
+        if (preg_match('/^[=+\-@\t\r]/', $value)) {
             return "'".$value;
         }
 
@@ -131,13 +151,14 @@ class ScoreboardController extends Controller
             : $clock->isFrozenForAnyone($contest);
     }
 
-    private function buildScoreboard(?Contest $contest): array
+    private function buildScoreboard(?Contest $contest, ?bool $frozen = null): array
     {
         if (! $contest) {
             return [];
         }
 
-        $entries = Leaderboard::getScoreboard($contest->id, $this->isFrozenFor($contest));
+        $frozen ??= $this->isFrozenFor($contest);
+        $entries = Leaderboard::getScoreboard($contest->id, $frozen);
 
         foreach ($entries as &$entry) {
             $entry['user_id'] = $entry['user']->user_id ?? null;
@@ -145,7 +166,225 @@ class ScoreboardController extends Controller
         }
         unset($entry);
 
-        return $this->applySiteVisibility($entries);
+        $entries = $this->applySiteVisibility($entries);
+
+        $siteIds = collect($entries)->map(fn (array $e) => $e['user']?->site_id)->filter()->unique()->values();
+        $siteNames = $siteIds->isNotEmpty()
+            ? Site::query()->whereIn('id', $siteIds)->pluck('name', 'id')
+            : collect();
+
+        foreach ($entries as &$entry) {
+            $siteId = $entry['user']?->site_id;
+            $entry['site_name'] = $siteId !== null ? $siteNames->get($siteId) : null;
+        }
+        unset($entry);
+
+        return $entries;
+    }
+
+    /**
+     * Build scoreboard header summary counters and strict contest status.
+     *
+     * @param  Collection<int, Problem>  $problems
+     * @param  list<array<string, mixed>>  $entries
+     * @return array{total_teams: int, active_teams: int, total_problems: int, total_balloons: int, contest_status: string}
+     */
+    private function buildSummary(?Contest $contest, Collection $problems, array $entries, bool $frozen): array
+    {
+        $totalTeams = count($entries);
+        $activeTeams = count(array_filter(
+            $entries,
+            fn (array $e): bool => (int) ($e['problems_solved'] ?? 0) > 0
+        ));
+        $totalBalloons = array_sum(array_map(
+            fn (array $e): int => (int) ($e['problems_solved'] ?? 0),
+            $entries
+        ));
+
+        return [
+            'total_teams' => $totalTeams,
+            'active_teams' => $activeTeams,
+            'total_problems' => $problems->count(),
+            'total_balloons' => $totalBalloons,
+            'contest_status' => $this->resolveContestStatus($contest, $frozen),
+        ];
+    }
+
+    private function resolveContestStatus(?Contest $contest, bool $frozen): string
+    {
+        if (! $contest) {
+            return 'none';
+        }
+
+        // Strict precedence: frozen always wins over ended (Issues #189/#225).
+        if ($frozen) {
+            return 'frozen';
+        }
+
+        if ($contest->isFinalized()) {
+            return 'ended';
+        }
+
+        if (! $contest->hasStarted()) {
+            return 'upcoming';
+        }
+
+        $viewer = auth()->user();
+        $siteId = $viewer?->site_id !== null ? (int) $viewer->site_id : null;
+        $endTime = $siteId !== null
+            ? app(ContestClock::class)->endTimeFor($contest, $siteId)
+            : $contest->end_time;
+
+        if (! $contest->is_active || ($endTime !== null && now()->gt($endTime))) {
+            return 'ended';
+        }
+
+        return 'live';
+    }
+
+    /**
+     * Compute per-problem stats exclusively from `$entries` to preserve freeze
+     * boundaries without touching `Score`, `Run`, or `Task`.
+     *
+     * @param  Collection<int, Problem>  $problems
+     * @param  list<array<string, mixed>>  $entries
+     * @return array<int, array{solved_count: int, attempted_count: int, pending_count: int, total_attempts: int, solve_rate: float, first_solver_user_id: ?int}>
+     */
+    private function buildProblemStats(Collection $problems, array $entries): array
+    {
+        $stats = [];
+
+        foreach ($problems as $problem) {
+            $problemId = (int) $problem->id;
+            $solvedCount = 0;
+            $attemptedCount = 0;
+            $pendingCount = 0;
+            $totalAttempts = 0;
+            $firstSolverUserId = null;
+
+            foreach ($entries as $entry) {
+                $cell = $entry['problems']->get($problemId);
+                if ($cell === null) {
+                    continue;
+                }
+
+                $isSolved = (bool) ($cell['is_solved'] ?? false);
+                $attempts = (int) ($cell['attempts'] ?? 0);
+                $pending = (int) ($cell['pending'] ?? 0);
+                $isFirstSolver = (bool) ($cell['is_first_solver'] ?? false);
+
+                if ($isSolved) {
+                    $solvedCount++;
+                }
+
+                if ($isSolved || $attempts > 0 || $pending > 0) {
+                    $attemptedCount++;
+                }
+
+                if (! $isSolved && $pending > 0) {
+                    $pendingCount += $pending;
+                }
+
+                $totalAttempts += $attempts + $pending;
+
+                if ($isFirstSolver && $isSolved && $firstSolverUserId === null && $entry['user_id'] !== null) {
+                    $firstSolverUserId = (int) $entry['user_id'];
+                }
+            }
+
+            $stats[$problemId] = [
+                'solved_count' => $solvedCount,
+                'attempted_count' => $attemptedCount,
+                'pending_count' => $pendingCount,
+                'total_attempts' => $totalAttempts,
+                'solve_rate' => $attemptedCount > 0 ? round(($solvedCount / $attemptedCount) * 100, 1) : 0.0,
+                'first_solver_user_id' => $firstSolverUserId,
+            ];
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Resolve deterministic Turing 2026 balloon colors and WCAG contrast strokes
+     * for each visible contest problem.
+     *
+     * @param  Collection<int, Problem>  $problems
+     * @return array<int, array{hex: string, stroke: string, name: string}>
+     */
+    private function buildBalloonColors(Collection $problems): array
+    {
+        $palette = [
+            ['#079BD0', __('Azul Turing')],
+            ['#FFD900', __('Amarelo Ouro')],
+            ['#169377', __('Verde Esmeralda')],
+            ['#DC2626', __('Vermelho Rubi')],
+            ['#7C3AED', __('Roxo Violeta')],
+            ['#F97316', __('Laranja Âmbar')],
+            ['#EC4899', __('Rosa Magenta')],
+            ['#091B4A', __('Azul Marinho')],
+            ['#84CC16', __('Verde Lima')],
+            ['#5CDBFF', __('Ciano Arena')],
+            ['#B45309', __('Bronze')],
+            ['#E2E8F0', __('Prata')],
+        ];
+
+        $colors = [];
+
+        foreach ($problems->values() as $index => $problem) {
+            $rawHex = (string) ($problem->color_hex ?? '');
+            $hasValidHex = preg_match('/^#[0-9A-Fa-f]{6}\z/', $rawHex) === 1;
+            $paletteEntry = $palette[$index % 12];
+
+            $hex = $hasValidHex ? strtoupper($rawHex) : $paletteEntry[0];
+            $customName = trim((string) ($problem->color_name ?? ''));
+
+            if ($customName !== '') {
+                $name = $customName;
+            } elseif (! $hasValidHex) {
+                $name = $paletteEntry[1];
+            } else {
+                $name = strtoupper($hex);
+            }
+
+            $colors[(int) $problem->id] = [
+                'hex' => $hex,
+                'stroke' => $this->contrastStroke($hex),
+                'name' => $name,
+            ];
+        }
+
+        return $colors;
+    }
+
+    private function relativeLuminance(string $hex): float
+    {
+        $channels = [
+            hexdec(substr($hex, 1, 2)) / 255,
+            hexdec(substr($hex, 3, 2)) / 255,
+            hexdec(substr($hex, 5, 2)) / 255,
+        ];
+
+        $linear = array_map(static function (float $c): float {
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        }, $channels);
+
+        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+    }
+
+    private function contrastStroke(string $hex): string
+    {
+        $luminance = $this->relativeLuminance($hex);
+
+        if ($luminance > 0.45) {
+            return '#091B4A';
+        }
+
+        if ($luminance < 0.08) {
+            return '#9BACC1';
+        }
+
+        return '#07152A';
     }
 
     /**
