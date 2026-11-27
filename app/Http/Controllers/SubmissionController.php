@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contest;
 use App\Models\Run;
+use App\Services\Clics\FreezeWindow;
 use App\Support\SourceText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,7 +26,7 @@ class SubmissionController extends Controller
         $totalCount = 0;
 
         if ($userId && Schema::hasTable('runs')) {
-            $submissions = DB::table('runs')
+            $rows = DB::table('runs')
                 ->leftJoin('problems', 'runs.problem_id', '=', 'problems.id')
                 ->leftJoin('answers', 'runs.answer_id', '=', 'answers.id')
                 ->leftJoin('languages', 'runs.language_id', '=', 'languages.id')
@@ -38,8 +40,24 @@ class SubmissionController extends Controller
                     'answers.short_name as result', 'languages.name as language',
                     'contests.verification_required as contest_verification_required')
                 ->orderBy('runs.created_at', 'desc')
-                ->get()
-                ->map(fn ($submission) => $this->maskWithheldRow($submission));
+                ->get();
+
+            $contestIds = $rows->pluck('contest_id')->filter()->unique()->all();
+            $contests = $contestIds !== []
+                ? Contest::whereIn('id', $contestIds)->get()->keyBy('id')
+                : collect();
+            $freezeWindows = [];
+
+            $submissions = $rows->map(function ($submission) use ($contests, &$freezeWindows) {
+                $contest = $submission->contest_id ? $contests->get($submission->contest_id) : null;
+                $freeze = null;
+
+                if ($contest && $contest->unfrozen_at === null) {
+                    $freeze = $freezeWindows[$contest->id] ??= app(FreezeWindow::class);
+                }
+
+                return $this->maskWithheldRow($submission, $contest, $freeze);
+            });
 
             // Counted AFTER the mask, on purpose: "3 aceitas" next to three
             // rows that show no verdict would announce the withheld one as
@@ -142,9 +160,21 @@ class SubmissionController extends Controller
      * Staff looking at their own submissions keep the verdict, via the same
      * Run::verdictVisibleTo() rule every other path uses.
      */
-    private function maskWithheldRow(object $submission): object
+    private function maskWithheldRow(object $submission, ?Contest $contest = null, ?FreezeWindow $freeze = null): object
     {
-        if (! $submission->contest_verification_required || $submission->verified_at !== null) {
+        $withheldByVerification = $submission->contest_verification_required && $submission->verified_at === null;
+        $withheldByFreeze = false;
+
+        if ($contest && $contest->unfrozen_at === null && $freeze) {
+            $runStub = (new Run)->forceFill([
+                'contest_id' => $submission->contest_id,
+                'site_id' => $submission->site_id,
+                'contest_time' => $submission->contest_time,
+            ]);
+            $withheldByFreeze = $freeze->covers($contest, $runStub);
+        }
+
+        if (! $withheldByVerification && ! $withheldByFreeze) {
             return $submission;
         }
 
