@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Contest;
 use App\Models\Problem;
 use App\Models\Run;
+use App\Services\Clics\FreezeWindow;
+use App\Support\ContestClockPayload;
+use App\Support\ContestResolver;
 use Helium\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +20,7 @@ class HomeController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function index()
+    public function index(Request $request)
     {
         // Issue #106: these two used to count `exercises` and `teams`, the
         // 2017 Helium tables, while the submission counts right below came
@@ -25,7 +28,9 @@ class HomeController extends Controller
         // `problems` and `users`, so the dashboard showed "0 problems, 0
         // teams, N submissions" -- four numbers side by side, two of them
         // contradicting the other two.
-        $contest = $this->resolveContest();
+        $requestedId = $request->integer('contest_id') ?: null;
+        ['contests' => $contests, 'contest' => $contest] = ContestResolver::resolve(auth()->user(), $requestedId);
+        $contestClock = $contest ? ContestClockPayload::forContest($contest) : null;
 
         $totalProblems = $contest ? Problem::where('contest_id', $contest->id)->count() : 0;
         $totalTeams = $contest
@@ -41,8 +46,10 @@ class HomeController extends Controller
             // Scoped to the same contest as the two counts above, so all
             // four numbers describe one thing.
             $totalSubmissions = DB::table('runs')->where('contest_id', $contest->id)->count();
+            $freeze = $contest->unfrozen_at === null ? app(FreezeWindow::class) : null;
+
             // Accepted submissions have answer_id = 1 (typically "Yes/Accepted")
-            $acceptedSubmissions = DB::table('runs')
+            $acceptedQuery = DB::table('runs')
                 ->leftJoin('answers', 'runs.answer_id', '=', 'answers.id')
                 ->where('runs.contest_id', $contest->id)
                 ->where('answers.is_accepted', true)
@@ -53,8 +60,26 @@ class HomeController extends Controller
                 // exempted here because the number is one figure shared by
                 // every viewer of one page; the judge screen is where staff
                 // see withheld work.
-                ->when($contest->verification_required, fn ($q) => $q->whereNotNull('runs.verified_at'))
-                ->count();
+                ->when($contest->verification_required, fn ($q) => $q->whereNotNull('runs.verified_at'));
+
+            if ($freeze) {
+                $acceptedSubmissions = $acceptedQuery
+                    ->select('runs.contest_id', 'runs.site_id', 'runs.contest_time')
+                    ->get()
+                    ->reject(function ($row) use ($contest, $freeze) {
+                        $runStub = (new Run)->forceFill([
+                            'contest_id' => $row->contest_id,
+                            'site_id' => $row->site_id,
+                            'contest_time' => $row->contest_time,
+                        ]);
+
+                        return $freeze->covers($contest, $runStub);
+                    })
+                    ->count();
+            } else {
+                $acceptedSubmissions = $acceptedQuery->count();
+            }
+
             $recentSubmissions = DB::table('runs')
                 ->leftJoin('users', 'runs.user_id', '=', 'users.user_id')
                 ->leftJoin('problems', 'runs.problem_id', '=', 'problems.id')
@@ -66,15 +91,27 @@ class HomeController extends Controller
                 ->orderBy('runs.created_at', 'desc')
                 ->limit(10)
                 ->get()
-                ->map(function ($submission) use ($contest) {
+                ->map(function ($submission) use ($contest, $freeze) {
                     // Issue #138. This list is OTHER teams' runs, on a page
                     // anonymous visitors can open, so it is the widest
                     // verdict disclosure on the site: a withheld verdict
                     // shown here reaches the team it belongs to by way of
                     // the projector. Masked for every viewer who is not
                     // running the event (Run::viewerSeesWithheldVerdicts()).
-                    $withheld = $contest->verification_required
-                        && $submission->verified_at === null
+                    $withheldByVerification = $contest->verification_required
+                        && $submission->verified_at === null;
+                    $withheldByFreeze = false;
+
+                    if ($freeze) {
+                        $runStub = (new Run)->forceFill([
+                            'contest_id' => $submission->contest_id,
+                            'site_id' => $submission->site_id,
+                            'contest_time' => $submission->contest_time,
+                        ]);
+                        $withheldByFreeze = $freeze->covers($contest, $runStub);
+                    }
+
+                    $withheld = ($withheldByVerification || $withheldByFreeze)
                         && ! Run::viewerSeesWithheldVerdicts(auth()->user());
 
                     if ($withheld) {
@@ -108,23 +145,6 @@ class HomeController extends Controller
                 });
         }
 
-        return view('home', compact('totalProblems', 'totalTeams', 'totalSubmissions', 'acceptedSubmissions', 'recentSubmissions'));
-    }
-
-    /**
-     * The contest these numbers describe: the viewer's own when they have
-     * one, otherwise the running competition. Never the practice contest
-     * (#43) -- it is not an event and its problems and runs are not a
-     * competition's.
-     */
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user && $user->contest_id) {
-            return Contest::query()->competition()->find($user->contest_id);
-        }
-
-        return Contest::query()->competition()->where('is_active', true)->first();
+        return view('home', compact('totalProblems', 'totalTeams', 'totalSubmissions', 'acceptedSubmissions', 'recentSubmissions', 'contest', 'contests', 'contestClock'));
     }
 }
