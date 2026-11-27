@@ -8,6 +8,9 @@ use App\Models\Problem;
 use App\Models\Run;
 use App\Models\Site;
 use App\Services\ContestClock;
+use App\Support\ContestClockPayload;
+use App\Support\ContestResolver;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -23,9 +26,9 @@ class ScoreboardController extends Controller
      *
      * @return View
      */
-    public function index()
+    public function index(Request $request)
     {
-        $contest = $this->resolveContest();
+        ['contests' => $contests, 'contest' => $contest] = $this->resolveContestSelection($request);
         $problems = $contest
             ? $contest->problems()->where('is_fake', false)->reorder()->inContestOrder()->get()
             : collect();
@@ -40,9 +43,12 @@ class ScoreboardController extends Controller
         $summary = $this->buildSummary($contest, $problems, $entries, $frozen);
         $problemStats = $this->buildProblemStats($problems, $entries);
         $balloonColors = $this->buildBalloonColors($problems);
+        $contestClock = $contest ? ContestClockPayload::forContest($contest) : null;
 
         return view('scoreboard', [
             'contest' => $contest,
+            'contests' => $contests,
+            'contestClock' => $contestClock,
             'problems' => $problems,
             'entries' => $entries,
             // Issue #211: a pagina precisa DIZER que esta congelada. Um
@@ -59,9 +65,9 @@ class ScoreboardController extends Controller
     /**
      * Export the scoreboard as a CSV file.
      */
-    public function export(): StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
-        $contest = $this->resolveContest();
+        ['contest' => $contest] = $this->resolveContestSelection($request);
         $entries = $this->buildScoreboard($contest);
 
         $filename = 'placar_'.date('Y-m-d_H-i-s').'.csv';
@@ -314,6 +320,18 @@ class ScoreboardController extends Controller
      */
     private function buildBalloonColors(Collection $problems): array
     {
+        return self::balloonColorsFor($problems);
+    }
+
+    /**
+     * Resolve deterministic Turing 2026 balloon colors and WCAG contrast strokes
+     * for each visible contest problem.
+     *
+     * @param  Collection<int, Problem>  $problems
+     * @return array<int, array{hex: string, stroke: string, name: string}>
+     */
+    public static function balloonColorsFor(Collection $problems): array
+    {
         $palette = [
             ['#079BD0', __('Azul Turing')],
             ['#FFD900', __('Amarelo Ouro')],
@@ -349,7 +367,7 @@ class ScoreboardController extends Controller
 
             $colors[(int) $problem->id] = [
                 'hex' => $hex,
-                'stroke' => $this->contrastStroke($hex),
+                'stroke' => self::contrastStroke($hex),
                 'name' => $name,
             ];
         }
@@ -357,7 +375,7 @@ class ScoreboardController extends Controller
         return $colors;
     }
 
-    private function relativeLuminance(string $hex): float
+    private static function relativeLuminance(string $hex): float
     {
         $channels = [
             hexdec(substr($hex, 1, 2)) / 255,
@@ -372,9 +390,9 @@ class ScoreboardController extends Controller
         return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
     }
 
-    private function contrastStroke(string $hex): string
+    private static function contrastStroke(string $hex): string
     {
-        $luminance = $this->relativeLuminance($hex);
+        $luminance = self::relativeLuminance($hex);
 
         if ($luminance > 0.45) {
             return '#091B4A';
@@ -424,22 +442,13 @@ class ScoreboardController extends Controller
         ));
     }
 
-    private function resolveContest(): ?Contest
+    /**
+     * @return array{contests: Collection<int, Contest>, contest: ?Contest}
+     */
+    private function resolveContestSelection(Request $request): array
     {
-        $user = auth()->user();
+        $requestedId = $request->integer('contest_id') ?: ($request->integer('contest') ?: null);
 
-        if ($user?->contest_id) {
-            return Contest::find($user->contest_id);
-        }
-
-        // Issue #43: practice runs never reach an event scoreboard.
-        //
-        // Issue #254: e `visibleTo`, nao a query crua. `/scoreboard` e rota
-        // PUBLICA, e a pagina imprime `short_name` e `name` de cada problema
-        // -- exatamente "a lista de problemas" que o #135 fechou para o
-        // visitante anonimo no resto da web, e que aqui continuava saindo
-        // porque esta linha nao perguntava a regra do #134. Quem compete cai
-        // no ramo de cima e nao passa por aqui.
-        return Contest::query()->competition()->where('is_active', true)->visibleTo($user)->first();
+        return ContestResolver::resolve(auth()->user(), $requestedId);
     }
 }

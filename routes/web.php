@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Backend\ClarificationController as BackendClarificationController;
 use App\Http\Controllers\Backend\ConfigurationController;
 use App\Http\Controllers\Backend\ContestLogController;
 use App\Http\Controllers\Backend\ContestWizardController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RejudgingScreenController;
 use App\Http\Controllers\ScoreboardController;
+use App\Http\Controllers\ScoreboardResolverController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SosController;
 use App\Http\Controllers\SosQueueController;
@@ -72,6 +74,9 @@ Route::get('/problem-assets/{uuid}', [ProblemAssetController::class, 'show'])->m
 
 // Scoreboard
 Route::get('/scoreboard', [ScoreboardController::class, 'index'])->middleware('auth')->name('scoreboard');
+Route::get('/scoreboard/resolver', [ScoreboardResolverController::class, 'index'])
+    ->middleware(['auth', 'role:admin,judge,staff'])
+    ->name('scoreboard.resolver');
 
 // Scoreboard Export (CSV)
 Route::get('/scoreboard/export', [ScoreboardController::class, 'export'])->middleware('auth')->name('scoreboard.export');
@@ -402,33 +407,10 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::delete('/school-team-members/{member}', [SchoolController::class, 'destroyMember'])->name('backend.schools.members.destroy');
 
     // Clarifications Management (Admin)
-    Route::get('/clarifications', function () {
-        $clarifications = DB::table('clarifications')
-            ->leftJoin('users', 'clarifications.user_id', '=', 'users.user_id')
-            ->select('clarifications.*', 'users.fullname as team_name')
-            ->orderBy('clarifications.status', 'asc')
-            ->orderBy('clarifications.created_at', 'desc')
-            ->get()
-            ->map(function ($item) {
-                $item->answered = $item->status === 'answered';
-                $item->problem = $item->problem_id ? 'Problema #'.$item->problem_id : null;
-
-                return $item;
-            });
-
-        return view('backend.clarifications', compact('clarifications'));
-    })->name('backend.clarifications');
-
-    Route::post('/clarifications/{id}/answer', function ($id) {
-        DB::table('clarifications')->where('id', $id)->update([
-            'answer' => request('answer'),
-            'status' => 'answered',
-            'answered_time' => 0,
-            'updated_at' => now(),
-        ]);
-
-        return redirect()->route('backend.clarifications')->with('success', 'Resposta enviada!');
-    });
+    Route::get('/clarifications', [BackendClarificationController::class, 'index'])
+        ->name('backend.clarifications');
+    Route::post('/clarifications/{id}/answer', [BackendClarificationController::class, 'answer'])
+        ->name('backend.clarifications.answer');
 
     // Submissions Management (Admin)
     Route::get('/submissions', function () {
