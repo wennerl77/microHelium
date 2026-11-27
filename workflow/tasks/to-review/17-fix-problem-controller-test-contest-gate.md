@@ -1,7 +1,7 @@
 # Alinhar `ProblemControllerTest` com o middleware `auth` e `EnsureContestRunningForTeams`
 
 **Slug:** `fix-problem-controller-test-contest-gate`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-27
 
 ---
@@ -21,8 +21,8 @@ Follow-up da revisão da task `16-full-contest-lock-pato-screen` (`full-contest-
 
 ## Acceptance criteria
 
-- [ ] AC-1: `test_the_statement_is_withheld_until_the_contest_starts` em `tests/Feature/ProblemControllerTest.php` está atualizado para validar que `team` antes do início recebe `contest-gate` (ou testa a liberação de enunciado via `score`/`staff` ou API/controller conforme aplicável) sem quebrar a regra de sigilo.
-- [ ] AC-2: Os 12 testes de visitante em `tests/Feature/ProblemControllerTest.php` passam com a suíte `php artisan test tests/Feature/ProblemControllerTest.php` verde.
+- [x] AC-1: `test_the_statement_is_withheld_until_the_contest_starts` em `tests/Feature/ProblemControllerTest.php` está atualizado para validar que `team` antes do início recebe `contest-gate` (ou testa a liberação de enunciado via `score`/`staff` ou API/controller conforme aplicável) sem quebrar a regra de sigilo.
+- [x] AC-2: Os 12 testes de visitante em `tests/Feature/ProblemControllerTest.php` passam com a suíte `php artisan test tests/Feature/ProblemControllerTest.php` verde.
 
 ---
 
