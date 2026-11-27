@@ -1,7 +1,7 @@
 # Implementar Modo Revelação do placar estilo SBC/BOCA
 
 **Slug:** `icpc-boca-scoreboard-resolver`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-27
 
 ---
