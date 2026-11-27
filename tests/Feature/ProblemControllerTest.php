@@ -60,14 +60,21 @@ class ProblemControllerTest extends TestCase
             'contest_id' => $contest->id, 'short_name' => 'A', 'name' => 'SEGREDO',
         ]);
 
-        $response = $this->get('/exercises');
+        // Visitantes não autenticados são redirecionados ao login.
+        $this->get('/exercises')->assertRedirect(route('login'));
+        $this->get("/exercise/{$problem->id}")->assertRedirect(route('login'));
+
+        // Mesmo autenticado, um usuário fora da competição privada não vê seus problemas.
+        $spectator = $this->createTestUser(['contest_id' => null, 'user_type' => 'score']);
+
+        $response = $this->actingAs($spectator)->get('/exercises');
 
         $response->assertStatus(200);
         $response->assertViewHas('problems', fn ($problems) => count($problems) === 0);
         $response->assertDontSee('SEGREDO');
 
         // The detail page already behaved this way; this is the pair.
-        $this->get("/exercise/{$problem->id}")->assertNotFound();
+        $this->actingAs($spectator)->get("/exercise/{$problem->id}")->assertNotFound();
     }
 
     /**
@@ -89,15 +96,13 @@ class ProblemControllerTest extends TestCase
     public function test_exercise_index_page_loads_and_displays_exercises()
     {
         // 1. Arrange
-        // is_public explicit: ContestFactory draws it from faker->boolean(50),
-        // and this test acts as a GUEST, who sees a contest's problems only
-        // when it is public (#135). Left to chance it passed half the time.
-        $contest = Contest::factory()->create(['is_active' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running()->create(['is_public' => true]);
         Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'A', 'name' => 'P1']);
         Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'B', 'name' => 'P2']);
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
         // 2. Act
-        $response = $this->get('/exercises');
+        $response = $this->actingAs($team)->get('/exercises');
 
         // 3. Assert
         $response->assertStatus(200);
@@ -117,14 +122,15 @@ class ProblemControllerTest extends TestCase
     public function test_exercise_show_page_loads_for_valid_exercise()
     {
         // 1. Arrange
-        $contest = Contest::factory()->create(['is_active' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running()->create(['is_public' => true]);
         $problem = Problem::factory()->create([
             'contest_id' => $contest->id,
             'name' => 'Detailed Problem',
         ]);
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
         // 2. Act
-        $response = $this->get('/exercise/'.$problem->id);
+        $response = $this->actingAs($team)->get('/exercise/'.$problem->id);
 
         // 3. Assert
         $response->assertStatus(200);
@@ -142,8 +148,10 @@ class ProblemControllerTest extends TestCase
      */
     public function test_exercise_show_page_returns_404_for_invalid_exercise()
     {
+        $user = $this->createAdminUser();
+
         // 2. Act
-        $response = $this->get('/exercise/9999');
+        $response = $this->actingAs($user)->get('/exercise/9999');
 
         // 3. Assert
         $response->assertStatus(404);
@@ -157,25 +165,27 @@ class ProblemControllerTest extends TestCase
      */
     public function test_exercise_show_page_returns_404_for_a_problem_from_another_private_contest()
     {
-        // The contest the anonymous viewer would actually see via resolveContest()
-        Contest::factory()->create(['is_active' => true, 'is_public' => true]);
+        // The contest the viewer belongs to
+        $currentContest = Contest::factory()->running()->create(['is_public' => true]);
+        $team = $this->createTestUser(['contest_id' => $currentContest->id, 'user_type' => 'team']);
 
         $otherContest = Contest::factory()->create(['is_active' => false, 'is_public' => false]);
         $otherProblem = Problem::factory()->create(['contest_id' => $otherContest->id]);
 
-        $response = $this->get('/exercise/'.$otherProblem->id);
+        $response = $this->actingAs($team)->get('/exercise/'.$otherProblem->id);
 
         $response->assertStatus(404);
     }
 
     public function test_exercise_show_page_is_visible_for_a_problem_from_a_public_contest_even_if_not_current()
     {
-        Contest::factory()->create(['is_active' => true, 'is_public' => true]);
+        $currentContest = Contest::factory()->running()->create(['is_public' => true]);
+        $team = $this->createTestUser(['contest_id' => $currentContest->id, 'user_type' => 'team']);
 
-        $publicOldContest = Contest::factory()->create(['is_active' => false, 'is_public' => true]);
-        $problem = Problem::factory()->create(['contest_id' => $publicOldContest->id, 'name' => 'Old Public Problem']);
+        $otherPublicContest = Contest::factory()->running()->create(['is_public' => true]);
+        $problem = Problem::factory()->create(['contest_id' => $otherPublicContest->id, 'name' => 'Old Public Problem']);
 
-        $response = $this->get('/exercise/'.$problem->id);
+        $response = $this->actingAs($team)->get('/exercise/'.$problem->id);
 
         $response->assertStatus(200);
         $response->assertSeeText('Old Public Problem');
@@ -227,8 +237,9 @@ class ProblemControllerTest extends TestCase
             'description_file' => 'pontes.pdf',
         ]);
         $this->statementFile($problem, 'pontes.pdf');
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
-        $response = $this->get("/exercise/{$problem->id}");
+        $response = $this->actingAs($team)->get("/exercise/{$problem->id}");
 
         $response->assertOk();
         $response->assertSee(route('exercise.statement', $problem), false);
@@ -246,8 +257,9 @@ class ProblemControllerTest extends TestCase
             'is_active' => true, 'is_public' => true, 'start_time' => now()->subHour(),
         ]);
         $problem = Problem::factory()->create(['contest_id' => $contest->id, 'description' => null]);
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
-        $response = $this->get("/exercise/{$problem->id}");
+        $response = $this->actingAs($team)->get("/exercise/{$problem->id}");
 
         $response->assertOk();
         $response->assertSeeText('O enunciado ainda não foi disponibilizado.');
@@ -269,14 +281,17 @@ class ProblemControllerTest extends TestCase
         ]);
         $this->statementFile($problem, 'segredo.pdf');
 
-        // Note this IS the contest resolveContest() hands a guest -- active
-        // and a competition. Being anonymous must not count as being in it.
-        $this->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
+        // Visitante não autenticado é redirecionado ao login.
+        $this->get("/exercise/{$problem->id}/enunciado")->assertRedirect(route('login'));
+
+        // Usuário autenticado fora da competição privada recebe 404.
+        $spectator = $this->createTestUser(['contest_id' => null, 'user_type' => 'score']);
+        $this->actingAs($spectator)->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
     }
 
     /**
      * ...and the same rule the other way: a public contest publishes its
-     * statements to anyone, which is what is_public means.
+     * statements to authenticated viewers, which is what is_public means.
      */
     public function test_a_guest_can_open_the_statement_of_a_public_contest(): void
     {
@@ -288,7 +303,12 @@ class ProblemControllerTest extends TestCase
         ]);
         $this->statementFile($problem, 'aberto.pdf');
 
-        $response = $this->get("/exercise/{$problem->id}/enunciado");
+        // Visitante não autenticado é redirecionado ao login pelas rotas protegidas.
+        $this->get("/exercise/{$problem->id}/enunciado")->assertRedirect(route('login'));
+
+        // Espectador autenticado fora da competição pública consegue abrir o enunciado.
+        $spectator = $this->createTestUser(['contest_id' => null, 'user_type' => 'score']);
+        $response = $this->actingAs($spectator)->get("/exercise/{$problem->id}/enunciado");
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
@@ -309,13 +329,23 @@ class ProblemControllerTest extends TestCase
         ]);
         $this->statementFile($problem, 'amanha.pdf');
         $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
+        $spectator = $this->createTestUser(['contest_id' => null, 'user_type' => 'score']);
 
-        $this->actingAs($team)->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
+        // Equipes recebem o bloqueio total (tela do Pato) antes do início da prova.
+        $this->actingAs($team)
+            ->get("/exercise/{$problem->id}/enunciado")
+            ->assertOk()
+            ->assertViewIs('contest-gate');
 
-        $page = $this->actingAs($team)->get("/exercise/{$problem->id}");
-        $page->assertOk();
-        $page->assertSeeText('O enunciado completo será liberado no início da prova.');
-        $page->assertDontSee(route('exercise.statement', $problem), false);
+        $this->actingAs($team)
+            ->get("/exercise/{$problem->id}")
+            ->assertOk()
+            ->assertViewIs('contest-gate')
+            ->assertDontSee(route('exercise.statement', $problem), false);
+
+        // Usuários não-staff sem o gate de equipe ainda têm o enunciado retido pelo controller.
+        $this->actingAs($spectator)->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
+        $this->actingAs($spectator)->get("/exercise/{$problem->id}")->assertRedirect(route('exercises'));
 
         $this->actingAs($this->createAdminUser())
             ->get("/exercise/{$problem->id}/enunciado")
@@ -335,11 +365,12 @@ class ProblemControllerTest extends TestCase
         $problem = Problem::factory()->create([
             'contest_id' => $contest->id, 'basename' => 'fantasma', 'description_file' => 'nunca-chegou.pdf',
         ]);
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
-        $this->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
+        $this->actingAs($team)->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
 
         // ...and the page does not offer a link to a document nobody can open.
-        $page = $this->get("/exercise/{$problem->id}");
+        $page = $this->actingAs($team)->get("/exercise/{$problem->id}");
         $page->assertOk();
         $page->assertDontSee(route('exercise.statement', $problem), false);
     }
@@ -366,8 +397,9 @@ class ProblemControllerTest extends TestCase
         @mkdir($inputDir, 0755, true);
         file_put_contents($inputDir.'/1', 'segredo do juiz');
         $this->statementDirs[] = $inputDir;
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
 
-        $this->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
+        $this->actingAs($team)->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
     }
 
     public function test_may_see_problems_returns_false_after_contest_ends_for_non_staff(): void
