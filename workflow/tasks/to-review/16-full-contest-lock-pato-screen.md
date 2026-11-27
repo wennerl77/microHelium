@@ -1,7 +1,7 @@
 # Bloquear acesso de competidores antes do início e após o término com tela do Pato
 
 **Slug:** `full-contest-lock-pato-screen`
-**Status:** `in-progress`
+**Status:** `to-review`
 **Created:** 2026-11-27
 
 ---
