@@ -35,7 +35,8 @@ class ScoreboardControllerTest extends TestCase
         Leaderboard::create(['contest_id' => $contest->id, 'user_id' => $bravo->user_id, 'problems_solved' => 2, 'total_time' => 30, 'rank' => 1]);
 
         // 2. Act
-        $response = $this->get('/scoreboard');
+        $viewer = $this->createTestUser(['user_type' => User::TYPE_SCORE, 'contest_id' => $contest->id]);
+        $response = $this->actingAs($viewer)->get('/scoreboard');
 
         // 3. Assert
         $response->assertStatus(200);
@@ -60,7 +61,8 @@ class ScoreboardControllerTest extends TestCase
         Leaderboard::create(['contest_id' => $contest->id, 'user_id' => $user->user_id, 'problems_solved' => 0, 'total_time' => 0, 'rank' => 1]);
 
         // 2. Act
-        $response = $this->get('/scoreboard/export');
+        $viewer = $this->createTestUser(['user_type' => User::TYPE_SCORE, 'contest_id' => $contest->id]);
+        $response = $this->actingAs($viewer)->get('/scoreboard/export');
 
         // 3. Assert
         $response->assertStatus(200);
@@ -85,7 +87,8 @@ class ScoreboardControllerTest extends TestCase
         $user = User::factory()->create(['fullname' => '=HYPERLINK("http://evil.example")']);
         Leaderboard::create(['contest_id' => $contest->id, 'user_id' => $user->user_id, 'problems_solved' => 0, 'total_time' => 0, 'rank' => 1]);
 
-        $response = $this->get('/scoreboard/export');
+        $viewer = $this->createTestUser(['user_type' => User::TYPE_SCORE, 'contest_id' => $contest->id]);
+        $response = $this->actingAs($viewer)->get('/scoreboard/export');
 
         $content = $response->streamedContent();
 
@@ -267,7 +270,7 @@ class ScoreboardControllerTest extends TestCase
             'contest_id' => $contest->id,
             'short_name' => 'D',
             'sort_order' => 4,
-            'color_hex' => 'not-a-hex',
+            'color_hex' => '#zzzzzz',
             'color_name' => null,
         ]);
         $midTone = Problem::factory()->create([

@@ -15,7 +15,7 @@ const name = ref(''), token = ref(null), disabling = ref(null), form = ref(null)
 // existem e estao vivas", isto responde "elas sao comparaveis?". Carregado
 // a parte do listamento principal para que uma falha aqui nao derrube a
 // tela de maquinas, que e operacional.
-const calibracao = ref(null), calibracaoFalhou = ref(false);
+const calibracao = ref(null), calibracaoFalhou = ref(false), calibracaoContestId = ref('');
 
 // Issue #273 -- o caso que parece saudavel e nao e: a prova produziu envios
 // aceitos, e nenhum deles chegou com tempo medido. Foi o sintoma silencioso
@@ -45,10 +45,13 @@ function linhaDeCalibracao(linha) {
         && Array.isArray(linha.per_host);
 }
 
-async function carregarCalibracao() {
+async function carregarCalibracao(contestId = calibracaoContestId.value) {
     calibracaoFalhou.value = false;
     try {
-        const recebido = await request('/api/frontend/judgehosts/calibration');
+        const url = contestId
+            ? `/api/frontend/judgehosts/calibration?contest_id=${encodeURIComponent(contestId)}`
+            : '/api/frontend/judgehosts/calibration';
+        const recebido = await request(url);
 
         // Payload ilegivel conta como FALHA, e nao como ausencia de dados.
         //
@@ -64,6 +67,9 @@ async function carregarCalibracao() {
             return;
         }
 
+        if (recebido.contest_id) {
+            calibracaoContestId.value = String(recebido.contest_id);
+        }
         calibracao.value = { ...recebido, items: recebido.items.filter(linhaDeCalibracao) };
     } catch {
         calibracao.value = null;
@@ -216,7 +222,15 @@ async function setEnabled(host, enabled) {
                 seria pior do que nao avisar.
             -->
             <section class="surface feature-panel">
-                <h2>Comparação entre máquinas</h2>
+                <div class="feature-heading">
+                    <h2>Comparação entre máquinas</h2>
+                    <label v-if="calibracao?.contests?.length > 1" class="text-sm flex items-center gap-2">
+                        <span>Competição</span>
+                        <select v-model="calibracaoContestId" name="contest_id" @change="carregarCalibracao(calibracaoContestId)">
+                            <option v-for="c in calibracao.contests" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+                        </select>
+                    </label>
+                </div>
                 <p class="feature-help">
                     Medido nos envios <strong>aceitos</strong> que a prova já produziu — a mesma solução,
                     julgada em máquinas diferentes. Isto <strong>não altera vereditos</strong>: serve para

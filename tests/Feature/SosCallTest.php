@@ -377,4 +377,75 @@ class SosCallTest extends TestCase
             ->assertSeeText('meu chamado')
             ->assertDontSeeText('chamado deles');
     }
+
+    public function test_admin_without_contest_sees_sos_from_all_contests_and_can_filter(): void
+    {
+        $admin = $this->createAdminUser(['contest_id' => null, 'site_id' => null]);
+
+        $secondContest = Contest::factory()->create([
+            'name' => 'Prova Secundaria N1',
+            'start_time' => now()->subMinutes(10),
+            'duration' => 300,
+            'is_active' => true,
+        ]);
+        $secondSite = Site::factory()->create(['contest_id' => $secondContest->id, 'name' => 'Sede Secundaria']);
+        $team1 = User::factory()->create([
+            'user_type' => 'team',
+            'contest_id' => $this->contest->id,
+            'site_id' => $this->site->id,
+            'fullname' => 'Equipe Alfa',
+            'description' => 'Escola A | Lider: Joao',
+        ]);
+        $team2 = User::factory()->create([
+            'user_type' => 'team',
+            'contest_id' => $secondContest->id,
+            'site_id' => $secondSite->id,
+            'fullname' => 'Equipe Beta',
+            'description' => 'Escola B | Lider: Maria',
+        ]);
+
+        $this->raise($team1, ['note' => 'mouse quebrado']);
+        $this->raise($team2, ['note' => 'monitor apagou']);
+
+        // Padrão (Todos): vê ambos os contests e suas origens
+        $this->actingAs($admin)->get(route('staff.sos'))
+            ->assertOk()
+            ->assertSeeText('Prova Secundaria N1')
+            ->assertSeeText('Equipe Alfa')
+            ->assertSeeText('Escola A | Lider: Joao')
+            ->assertSeeText('mouse quebrado')
+            ->assertSeeText('Equipe Beta')
+            ->assertSeeText('Escola B | Lider: Maria')
+            ->assertSeeText('monitor apagou');
+
+        // Filtro por contest específico
+        $this->actingAs($admin)->get(route('staff.sos', ['contest_id' => $secondContest->id]))
+            ->assertOk()
+            ->assertSeeText('monitor apagou')
+            ->assertDontSeeText('mouse quebrado');
+
+        // Filtro por busca textual (escola/observação)
+        $this->actingAs($admin)->get(route('staff.sos', ['q' => 'Escola A']))
+            ->assertOk()
+            ->assertSeeText('mouse quebrado')
+            ->assertDontSeeText('monitor apagou');
+    }
+
+    public function test_staff_pinned_to_contest_and_site_cannot_bypass_via_query_filters(): void
+    {
+        $otherContest = Contest::factory()->create(['is_active' => true, 'start_time' => now()->subMinutes(10)]);
+        $otherSite = Site::factory()->create(['contest_id' => $otherContest->id]);
+        $otherTeam = User::factory()->create([
+            'user_type' => 'team',
+            'contest_id' => $otherContest->id,
+            'site_id' => $otherSite->id,
+        ]);
+
+        $this->raise($otherTeam, ['note' => 'chamado de outro contest']);
+        $staff = $this->staff($this->site);
+
+        $this->actingAs($staff)->get(route('staff.sos', ['contest_id' => $otherContest->id, 'site_id' => $otherSite->id]))
+            ->assertOk()
+            ->assertDontSeeText('chamado de outro contest');
+    }
 }

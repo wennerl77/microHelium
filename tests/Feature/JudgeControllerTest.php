@@ -148,4 +148,52 @@ class JudgeControllerTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('runs', ['id' => $run->id, 'answer_id' => $accepted->id]);
     }
+
+    public function test_admin_without_contest_sees_runs_from_all_contests_and_can_filter()
+    {
+        $admin = $this->createAdminUser(['contest_id' => null, 'site_id' => null]);
+
+        $contestA = Contest::factory()->create(['name' => 'Prova Judge A', 'is_active' => true]);
+        $problemA = Problem::factory()->create(['contest_id' => $contestA->id, 'short_name' => 'A', 'name' => 'Alpha']);
+        $langA = Language::factory()->create(['contest_id' => $contestA->id]);
+        $teamA = $this->createTestUser(['user_type' => 'team', 'contest_id' => $contestA->id, 'fullname' => 'Team Alpha', 'description' => 'Escola X']);
+        Run::factory()->create([
+            'contest_id' => $contestA->id,
+            'user_id' => $teamA->user_id,
+            'problem_id' => $problemA->id,
+            'language_id' => $langA->id,
+            'status' => 'pending',
+        ]);
+
+        $contestB = Contest::factory()->create(['name' => 'Prova Judge B', 'is_active' => true]);
+        $problemB = Problem::factory()->create(['contest_id' => $contestB->id, 'short_name' => 'B', 'name' => 'Beta']);
+        $langB = Language::factory()->create(['contest_id' => $contestB->id]);
+        $teamB = $this->createTestUser(['user_type' => 'team', 'contest_id' => $contestB->id, 'fullname' => 'Team Beta', 'description' => 'Escola Y']);
+        Run::factory()->create([
+            'contest_id' => $contestB->id,
+            'user_id' => $teamB->user_id,
+            'problem_id' => $problemB->id,
+            'language_id' => $langB->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->get('/judge/runs')
+            ->assertOk()
+            ->assertSeeText('Prova Judge A')
+            ->assertSeeText('Escola X')
+            ->assertSeeText('Alpha')
+            ->assertSeeText('Prova Judge B')
+            ->assertSeeText('Escola Y')
+            ->assertSeeText('Beta');
+
+        $this->actingAs($admin)->get('/judge/runs?contest_id='.$contestB->id)
+            ->assertOk()
+            ->assertSeeText('Beta')
+            ->assertDontSeeText('Alpha');
+
+        $this->actingAs($admin)->get('/judge/runs?q=Escola X')
+            ->assertOk()
+            ->assertSeeText('Alpha')
+            ->assertDontSeeText('Beta');
+    }
 }

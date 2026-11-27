@@ -9,14 +9,22 @@
     <!-- Clarifications List -->
     <div class="lg:col-span-2 min-w-0">
         <div class="rounded-xl border border-border bg-card overflow-hidden">
-            <div class="border-b border-border px-6 py-4">
-                <h2 class="text-lg font-semibold flex items-center gap-2">
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                    </svg>
-                    {{ __('Clarificações') }}
-                </h2>
-                <p class="text-sm text-muted-foreground">{{ __('Perguntas e respostas sobre os problemas da competição') }}</p>
+            <div class="border-b border-border px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-semibold flex items-center gap-2">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                        {{ __('Clarificações') }}
+                    </h2>
+                    <p class="text-sm text-muted-foreground">{{ __('Perguntas e respostas sobre os problemas da competição') }}</p>
+                </div>
+                @include('partials.contest-selector', [
+                    'contests' => $contests ?? collect(),
+                    'contest' => $contest ?? null,
+                    'action' => route('clarifications'),
+                    'selectId' => 'clarifications-contest-select',
+                ])
             </div>
             <div class="divide-y divide-border">
                 @forelse ($clarifications ?? [] as $clarification)
@@ -88,6 +96,9 @@
                 <form action="/clarifications" method="POST" class="space-y-4">
                     @csrf
                     <div class="space-y-2">
+                        @if(isset($contest) && $contest)
+                            <input type="hidden" name="contest_id" value="{{ $contest->id }}">
+                        @endif
                         <label for="problem_id" class="block text-sm font-medium text-foreground">{{ __('Problema') }}</label>
                         <select name="problem_id" id="problem_id" class="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                             <option value="">{{ __('Geral') }}</option>

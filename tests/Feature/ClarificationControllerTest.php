@@ -149,4 +149,33 @@ class ClarificationControllerTest extends TestCase
         $response->assertSessionHas('error', 'A competição ativa não tem uma sede configurada.');
         $this->assertDatabaseMissing('clarifications', ['question' => 'This should also fail']);
     }
+
+    public function test_clarification_is_stored_in_users_own_contest_and_keeps_problem_when_multiple_contests_are_active(): void
+    {
+        DB::table('contests')->insert(['id' => 2, 'name' => 'Maratona Turing N1', 'is_active' => true, 'is_practice' => false, 'duration' => 300, 'start_time' => now()->subMinutes(10)]);
+        DB::table('sites')->insert(['id' => 2, 'contest_id' => 2, 'name' => 'Sede Turing']);
+        $problem = \App\Models\Problem::factory()->create(['contest_id' => 2, 'short_name' => 'A', 'name' => 'Problema A']);
+
+        $user = User::factory()->create([
+            'user_type' => 'team',
+            'contest_id' => 2,
+            'site_id' => 2,
+        ]);
+
+        $response = $this->actingAs($user)->post('/clarifications', [
+            'problem_id' => $problem->id,
+            'question' => 'Duvida sobre o problema A',
+        ]);
+
+        $response->assertRedirect(route('clarifications'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('clarifications', [
+            'user_id' => $user->user_id,
+            'contest_id' => 2,
+            'site_id' => 2,
+            'problem_id' => $problem->id,
+            'question' => 'Duvida sobre o problema A',
+        ]);
+    }
 }

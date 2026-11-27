@@ -5,6 +5,7 @@ import { dateTime, localUrl } from './api.js';
 import FeatureState from './FeatureState.vue';
 import FieldError from './FieldError.vue';
 import FeaturePager from './FeaturePager.vue';
+import BrDateTimeInput from '../components/BrDateTimeInput.vue';
 const { data, loading, error, busy, notice, actionError, query, load, filter, act } = useFeature('/api/frontend/webcast');
 const contest = ref(query.contest_id || ''), label = ref(''), expires = ref(''), secret = ref(null), revoking = ref(null);
 async function changeContest() { secret.value = null; revoking.value = null; await filter({ contest_id: contest.value, page: 1 }); }
@@ -32,7 +33,7 @@ watch(() => query.contest_id, value => { contest.value = value || ''; });
                 <section class="surface feature-panel"><h2>Nova credencial</h2><p class="feature-help">O segredo será exibido uma única vez. Defina um nome reconhecível e uma data de validade.</p>
                     <form v-if="data.capabilities?.can_manage_credentials" class="feature-form" @submit.prevent="create">
                         <label>Nome da credencial<input v-model="label" name="label" required maxlength="80" :disabled="busy" :aria-invalid="!!actionError?.errors?.label" aria-describedby="label-error"><FieldError :error="actionError" name="label" /></label>
-                        <label>Validade (seu horário local)<input v-model="expires" name="expires_at" type="datetime-local" required :disabled="busy" :aria-invalid="!!actionError?.errors?.expires_at" aria-describedby="expires_at-error"><FieldError :error="actionError" name="expires_at" /></label>
+                        <label>Validade (seu horário local)<BrDateTimeInput v-model="expires" name="expires_at" required :disabled="busy" :aria-invalid="!!actionError?.errors?.expires_at" aria-describedby="expires_at-error" /><FieldError :error="actionError" name="expires_at" /></label>
                         <button class="button-primary" :disabled="busy || loading">Gerar credencial</button>
                     </form>
                     <div v-if="secret" class="feature-message feature-success"><label class="feature-secret">Segredo da nova credencial<input :value="secret" readonly autocomplete="off" spellcheck="false" aria-describedby="secret-help" @focus="$event.target.select()"></label><p id="secret-help">Selecione e copie para um local seguro. Ele não será exibido novamente.</p><button type="button" class="button-secondary" @click="secret = null">Já guardei, ocultar segredo</button></div>

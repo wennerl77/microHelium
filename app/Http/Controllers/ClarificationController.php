@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\Problem;
+use App\Support\ContestResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,7 @@ class ClarificationController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function index()
+    public function index(Request $request)
     {
         // Issue #106: this dropdown used to be filled from `exercises`, the
         // 2017 Helium table, which a wizard-created contest never writes to.
@@ -24,7 +25,8 @@ class ClarificationController extends Controller
         // clarifications.problem_id is a foreign key to `problems`, so an
         // exercise_id written there would have pointed at the wrong problem
         // or violated the constraint.
-        $contest = $this->resolveContest();
+        $requestedId = $request->integer('contest_id') ?: null;
+        ['contests' => $contests, 'contest' => $contest] = ContestResolver::resolve(auth()->user(), $requestedId);
 
         $problems = $contest
             ? Problem::where('contest_id', $contest->id)
@@ -36,24 +38,26 @@ class ClarificationController extends Controller
             $problem->id => trim($problem->short_name.' - '.$problem->name),
         ]);
 
-        $clarifications = DB::table('clarifications')
-            ->leftJoin('users', 'clarifications.user_id', '=', 'users.user_id')
-            ->when($contest, fn ($query) => $query->where('clarifications.contest_id', $contest->id))
-            ->select('clarifications.*', 'users.fullname as team_name')
-            ->orderBy('clarifications.created_at', 'desc')
-            ->get()
-            ->map(function ($item) use ($labels) {
-                $item->answered = $item->status === 'answered';
-                // The letter and name the team actually chose, rather than
-                // "Problema #7".
-                $item->problem = $item->problem_id
-                    ? ($labels[$item->problem_id] ?? 'Problema #'.$item->problem_id)
-                    : null;
+        $clarifications = $contest
+            ? DB::table('clarifications')
+                ->leftJoin('users', 'clarifications.user_id', '=', 'users.user_id')
+                ->where('clarifications.contest_id', $contest->id)
+                ->select('clarifications.*', 'users.fullname as team_name')
+                ->orderBy('clarifications.created_at', 'desc')
+                ->get()
+                ->map(function ($item) use ($labels) {
+                    $item->answered = $item->status === 'answered';
+                    // The letter and name the team actually chose, rather than
+                    // "Problema #7".
+                    $item->problem = $item->problem_id
+                        ? ($labels[$item->problem_id] ?? 'Problema #'.$item->problem_id)
+                        : null;
 
-                return $item;
-            });
+                    return $item;
+                })
+            : collect();
 
-        return view('clarifications', compact('clarifications', 'problems'));
+        return view('clarifications', compact('clarifications', 'problems', 'contest', 'contests'));
     }
 
     private function resolveProblemId(mixed $raw, int $contestId): ?int
@@ -66,21 +70,6 @@ class ClarificationController extends Controller
     }
 
     /**
-     * The contest this screen is about: the viewer's own when they have one,
-     * otherwise the running competition. Never the practice contest (#43).
-     */
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user && $user->contest_id) {
-            return Contest::query()->competition()->find($user->contest_id);
-        }
-
-        return Contest::query()->competition()->where('is_active', true)->first();
-    }
-
-    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -90,10 +79,12 @@ class ClarificationController extends Controller
     {
         // Issue #43: the practice contest is not an event and has no
         // clarifications.
-        $activeContest = DB::table('contests')->where('is_active', true)->where('is_practice', false)->first();
+        $requestedId = $request->integer('contest_id') ?: null;
+        ['contest' => $activeContest] = ContestResolver::resolve(auth()->user(), $requestedId);
 
-        if (!$activeContest) {
-            return redirect()->route('clarifications')->with('error', __('Nenhuma competição ativa no momento.'));
+        if (! $activeContest || ! $activeContest->is_active) {
+            return redirect()->route('clarifications', $requestedId ? ['contest_id' => $requestedId] : [])
+                ->with('error', __('Nenhuma competição ativa no momento.'));
         }
 
         // Use the asking user's own site when they have one -- falling back
@@ -132,11 +123,12 @@ class ClarificationController extends Controller
             'problem_id' => $this->resolveProblemId($request->input('problem_id'), $activeContest->id),
             'clarification_number' => $maxNumber + 1,
             'question' => $request->input('question'),
-            'contest_time' => 0, // This should probably be calculated based on contest start time
+            'contest_time' => $activeContest->getContestTime(),
             'status' => 'pending',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        return redirect()->route('clarifications')->with('success', __('Pergunta enviada com sucesso!'));
+        return redirect()->route('clarifications', ['contest_id' => $activeContest->id])
+            ->with('success', __('Pergunta enviada com sucesso!'));
     }
 }

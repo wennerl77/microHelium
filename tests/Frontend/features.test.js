@@ -152,7 +152,7 @@ test('bank ownership remains independent of tags and read-only rows expose no ed
 test('managed-account creation submits private enrollment without publishing personal details', async () => {
     await mount('ManagedAccounts', { contests: [{ id: 1, name: 'Maratona', sites: [{ id: 2, name: 'Escola' }] }], capabilities: { can_create: true }, items: [{ id: 1, fullname: 'Aluno', username: 'aluno', privacy_locked: true, visibility: 'private', birthdate: '2012-03-04' }], meta });
     assert.doesNotMatch(document.body.textContent, /2012-03-04/);
-    field('fullname', 'Aluno novo'); field('username', 'novo'); field('birthdate', '2011-10-10'); field('contest_id', '1'); await tick(); field('site_id', '2');
+    field('fullname', 'Aluno novo'); field('username', 'novo'); field('birthdate', '10/10/2011'); field('contest_id', '1'); await tick(); field('site_id', '2');
     let sent; fetch = async (path, options) => { if (options.method === 'POST') { sent = JSON.parse(options.body); return envelope({ id: 2 }, 201); } return envelope({ contests: [], items: [], capabilities: {}, meta }); };
     submit(); await tick(); assert.equal(String(sent.site_id), '2'); assert.equal(sent.birthdate, '2011-10-10'); assert.equal('visibility' in sent, false);
     assert.match(document.body.textContent, /Conta gerenciada criada/);
@@ -165,7 +165,11 @@ test('judging health describes actual watchdog availability and distinguishes re
 
 test('new webcast secret is shown only after confirmed creation and can be removed from DOM', async () => {
     const data = { contest: { id: 1, name: 'Maratona' }, contests: [{ id: 1, name: 'Maratona' }], items: [], capabilities: { can_manage_credentials: true }, meta };
-    await mount('Webcast', data); field('label', 'Cerimônia'); field('expires_at', '2027-09-10T15:00');
+    await mount('Webcast', data); field('label', 'Cerimônia'); field('expires_at', '10/09/2027');
+    const hourSelect = document.querySelector('select[aria-label="Hora (00 a 23)"]');
+    const minuteSelect = document.querySelector('select[aria-label="Minuto (00 a 59)"]');
+    hourSelect.value = '15'; hourSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+    minuteSelect.value = '00'; minuteSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
     fetch = async (path, options) => envelope(options.method === 'POST' ? { id: 1, secret: 'test-only-secret' } : data, options.method === 'POST' ? 201 : 200);
     submit(document.querySelectorAll('form')[1]); await tick();
     assert.equal(document.querySelector('input[readonly]').value, 'test-only-secret');

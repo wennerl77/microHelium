@@ -223,9 +223,12 @@ class ExamScheduleTest extends TestCase
         $createWithTemplateRes->assertSee($template->name);
         $createWithTemplateRes->assertSee('Data e Horário de Início');
         $createWithTemplateRes->assertSee('name="start_date"', false);
-        $createWithTemplateRes->assertSee('type="date"', false);
+        $createWithTemplateRes->assertSee('data-br-date', false);
+        $createWithTemplateRes->assertSee('placeholder="dd/mm/aaaa"', false);
         $createWithTemplateRes->assertSee('name="start_time"', false);
-        $createWithTemplateRes->assertSee('type="time"', false);
+        $createWithTemplateRes->assertSee('data-br-time', false);
+        $createWithTemplateRes->assertSee('data-br-hour', false);
+        $createWithTemplateRes->assertSee('data-br-minute', false);
         $createWithTemplateRes->assertSee('Horário do servidor:');
         $createWithTemplateRes->assertSee('Instituto Alfa');
         $createWithTemplateRes->assertSee('1 time(s) elegíveis N1');

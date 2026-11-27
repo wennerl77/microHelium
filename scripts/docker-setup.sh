@@ -130,12 +130,11 @@ if [ -n "$(docker compose ps --status running -q app 2>/dev/null)" ]; then
     docker compose restart app >/dev/null
 fi
 
-if [ "${RUN_SEEDERS:-true}" = "true" ]; then
+if [ "${RUN_SEEDERS:-false}" = "true" ]; then
     echo "Populando dados iniciais e usuário administrador (Seed)..."
     docker compose run --rm -T artisan db:seed --force
 else
-    echo "Seeders completos ignorados (RUN_SEEDERS=false). Garantindo criação de admin..."
-    docker compose run --rm -T artisan db:seed --class=AdminSeeder --force
+    echo "Seeders ignorados (RUN_SEEDERS=${RUN_SEEDERS:-false}). Execute 'make dev-admin' / 'make dev-seed' quando quiser popular o banco."
 fi
 
 # 8. Inicialização da Stack Completa

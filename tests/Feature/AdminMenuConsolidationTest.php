@@ -29,7 +29,7 @@ class AdminMenuConsolidationTest extends TestCase
         $this->assertStringContainsString('<p class="eyebrow px-3 pt-1">Provas</p>', $html);
         $this->assertStringContainsString('<p class="eyebrow px-3 pt-1">Sistema</p>', $html);
         $this->assertStringContainsString('Escolas e times', $html);
-        $this->assertStringContainsString('href="/backend/organizations"', $html);
+        $this->assertStringNotContainsString('href="/backend/organizations"', $html);
         $this->assertStringNotContainsString('Gerenciar Problemas', $html);
     }
 

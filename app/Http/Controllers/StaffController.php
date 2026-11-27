@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contest;
+use App\Models\Site;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,31 +22,88 @@ class StaffController extends Controller
         $this->middleware(['auth', 'role:staff,admin']);
     }
 
-    public function tasks(): View
+    public function tasks(Request $request): View
     {
-        $contest = $this->resolveContest();
-
         $user = auth()->user();
+        $canSwitchContest = ! $user->contest_id;
+        $canSwitchSite = ! $user->site_id || $user->isAdmin();
 
-        $tasks = $contest
-            ? Task::where('contest_id', $contest->id)
-                ->where('status', '!=', 'deleted')
-                // Issue #87: a balloon is walked to a desk in one room. A
-                // staff member assigned to a site sees that site's queue,
-                // not every site's -- BOCA and the CD-MOJ both scope this
-                // the same way. An admin, and a staff account with no site,
-                // still see everything.
-                ->when($user->site_id && ! $user->isAdmin(), fn ($query) => $query->where('site_id', $user->site_id))
-                ->with(['user:user_id,fullname,username', 'staff:user_id,fullname,username'])
-                ->orderBy('status')
-                ->orderByDesc('created_at')
-                ->get()
+        $contests = $canSwitchContest
+            ? Contest::query()->competition()->orderByDesc('is_active')->orderByDesc('id')->get(['id', 'name', 'is_active'])
+            : Contest::query()->whereKey($user->contest_id)->get(['id', 'name', 'is_active']);
+
+        $selectedContestId = $canSwitchContest
+            ? ($request->integer('contest_id') ?: null)
+            : $user->contest_id;
+
+        if ($canSwitchContest && $selectedContestId && ! $contests->contains('id', $selectedContestId)) {
+            $selectedContestId = null;
+        }
+
+        $contest = $selectedContestId ? $contests->firstWhere('id', $selectedContestId) : null;
+
+        $sites = $canSwitchSite
+            ? Site::query()
+                ->when($selectedContestId, fn ($query) => $query->where('contest_id', $selectedContestId))
+                ->orderBy('name')
+                ->get(['id', 'name', 'contest_id'])
             : collect();
 
-        return view('staff.tasks', compact('contest', 'tasks'));
+        $selectedSiteId = $canSwitchSite
+            ? ($request->integer('site_id') ?: null)
+            : $user->site_id;
+
+        $status = (string) $request->query('status', '');
+        if (! in_array($status, ['pending', 'processing', 'done'], true)) {
+            $status = '';
+        }
+
+        $search = trim((string) $request->query('q', ''));
+
+        $tasks = Task::query()
+            ->where('status', '!=', 'deleted')
+            ->when($selectedContestId, fn ($query) => $query->where('contest_id', $selectedContestId))
+            ->when($selectedSiteId, fn ($query) => $query->where('site_id', $selectedSiteId))
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('description', 'like', $like)
+                        ->orWhereHas('user', fn ($u) => $u
+                            ->where('fullname', 'like', $like)
+                            ->orWhere('username', 'like', $like)
+                            ->orWhere('description', 'like', $like))
+                        ->orWhereHas('site', fn ($s) => $s->where('name', 'like', $like))
+                        ->orWhereHas('contest', fn ($c) => $c->where('name', 'like', $like));
+                });
+            })
+            ->with([
+                'contest:id,name',
+                'site:id,name',
+                'user:user_id,fullname,username,description',
+                'staff:user_id,fullname,username',
+            ])
+            ->orderBy('status')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('staff.tasks', [
+            'contest' => $contest,
+            'contests' => $contests,
+            'sites' => $sites,
+            'canSwitchContest' => $canSwitchContest,
+            'canSwitchSite' => $canSwitchSite,
+            'tasks' => $tasks,
+            'filters' => [
+                'contest_id' => $selectedContestId ? (string) $selectedContestId : '',
+                'site_id' => $selectedSiteId ? (string) $selectedSiteId : '',
+                'status' => $status,
+                'q' => $search,
+            ],
+        ]);
     }
 
-    public function complete(Task $task): RedirectResponse
+    public function complete(Request $request, Task $task): RedirectResponse
     {
         $this->authorizeTaskAccess($task);
 
@@ -57,7 +116,20 @@ class StaffController extends Controller
             'staff_site_id' => auth()->user()->site_id,
         ]);
 
-        return redirect()->route('staff.tasks')->with('success', "Tarefa #{$task->task_number} marcada como concluida.");
+        return redirect()
+            ->route('staff.tasks', $this->filterParams($request))
+            ->with('success', "Tarefa #{$task->task_number} marcada como concluida.");
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function filterParams(Request $request): array
+    {
+        return array_filter(
+            $request->only(['contest_id', 'site_id', 'status', 'q']),
+            fn ($value) => is_string($value) && $value !== ''
+        );
     }
 
     /**
@@ -83,18 +155,6 @@ class StaffController extends Controller
             // file in the browser.
             ['Content-Disposition' => 'attachment', 'Cache-Control' => 'no-store, private']
         );
-    }
-
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user->contest_id) {
-            return Contest::find($user->contest_id);
-        }
-
-        // Issue #43: practice has no tasks/balloons.
-        return Contest::query()->competition()->where('is_active', true)->first();
     }
 
     private function authorizeTaskAccess(Task $task): void

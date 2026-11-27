@@ -186,6 +186,7 @@ export function initializeWizard() {
         if (!startInput.value) {
             const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
             startInput.value = local.toISOString().slice(0, 16);
+            startInput.dispatchEvent(new Event('sync-from-value'));
         }
         updateEndTime();
         updateLangCount();

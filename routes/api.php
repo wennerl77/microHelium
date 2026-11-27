@@ -250,7 +250,7 @@ Route::get('/health', function () {
 //    congelou" de "foi revelado", e a cerimonia e exatamente a segunda.
 //  - `is_finalized`: o estado do #202 nao aparecia em lugar nenhum da
 //    superficie que a interface le.
-Route::get('/contest/current', function () {
+Route::get('/contest/current', function (\Illuminate\Http\Request $request) {
     // Issue #254 -- `visibleTo`, e por isso o `web` la embaixo.
     //
     // A rota devolvia nome e cronograma completo do contest ativo para
@@ -261,10 +261,17 @@ Route::get('/contest/current', function () {
     // `auth()->user()` e null mesmo para quem esta logado, e um filtro
     // honesto trataria o competidor como estranho.
     $user = auth()->user();
+    $requestedId = $request->integer('contest_id') ?: null;
     $contest = null;
 
     if ($user?->contest_id) {
         $contest = Contest::query()->competition()->where('is_active', true)->find($user->contest_id);
+    } elseif ($requestedId !== null) {
+        $contest = Contest::query()
+            ->competition()
+            ->where('is_active', true)
+            ->visibleTo($user)
+            ->find($requestedId);
     }
 
     if (! $contest) {

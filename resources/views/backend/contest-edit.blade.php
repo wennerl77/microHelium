@@ -41,10 +41,16 @@
             <div class="p-6 space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label for="start_time" class="block text-sm font-medium text-foreground mb-2">Data e Hora de Inicio *</label>
-                        <input id="start_time" type="datetime-local" name="start_time" required
-                            class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            value="{{ old('start_time', \Carbon\Carbon::parse($contest->start_time)->format('Y-m-d\TH:i')) }}">
+                        <label for="start_time_date" class="block text-sm font-medium text-foreground mb-2">Data e Hora de Inicio *</label>
+                        @include('partials.datetime-input', [
+                            'name' => 'start_time',
+                            'id' => 'start_time',
+                            'displayId' => 'start_time_date',
+                            'value' => old('start_time', \Carbon\Carbon::parse($contest->start_time)->format('Y-m-d\TH:i')),
+                            'required' => true,
+                            'inputClass' => 'w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent',
+                            'selectClass' => 'px-3 py-3 bg-background border border-border rounded-lg text-foreground tabular-nums focus:ring-2 focus:ring-primary focus:border-transparent',
+                        ])
                     </div>
                     <div>
                         <label for="duration" class="block text-sm font-medium text-foreground mb-2">Duracao (minutos) *</label>

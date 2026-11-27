@@ -8,7 +8,7 @@
 <div class="space-y-6">
     <!-- Problems List -->
     <div class="bg-card rounded-lg border border-border shadow-sm">
-        <div class="p-6 border-b border-border">
+        <div class="p-6 border-b border-border flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <div class="p-2 bg-primary-soft rounded-lg">
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -28,6 +28,12 @@
                     </p>
                 </div>
             </div>
+            @include('partials.contest-selector', [
+                'contests' => $contests ?? collect(),
+                'contest' => $contest,
+                'action' => route('exercises'),
+                'selectId' => 'exercises-contest-select',
+            ])
         </div>
 
         @if(!empty($notStartedYet))
@@ -43,7 +49,7 @@
                 <span class="font-medium text-foreground">{{ $contest->start_time ? $contest->start_time->format('d/m/Y \à\s H:i') : '' }}</span>.
             </p>
             <div class="pt-2">
-                <contest-timer></contest-timer>
+                <contest-timer :contest='@json($contestClock ?? null)' :controlled="true"></contest-timer>
             </div>
         </div>
         @else

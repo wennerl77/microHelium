@@ -270,13 +270,20 @@ class JudgehostController extends Controller
      */
     public function calibration(Request $request, JudgehostCalibration $calibration): JsonResponse
     {
-        $contest = Contest::query()->competition()->where('is_active', true)->first();
+        ['contests' => $contests, 'contest' => $contest] = \App\Support\ContestResolver::resolve(
+            $request->user(),
+            $request->integer('contest_id') ?: null,
+            activeOnly: true
+        );
+        $contestList = $contests->map(fn (Contest $c) => ['id' => $c->id, 'name' => $c->name])->values()->all();
 
         if (! $contest) {
             // Issue #273: a mesma forma do caminho normal, `coverage`
             // incluso. Um consumidor que precisasse checar se a chave existe
             // antes de ler teria duas formas para a mesma resposta.
             return response()->json(['data' => [
+                'contest_id' => null,
+                'contests' => $contestList,
                 'threshold' => (float) config('judgehost.calibration.divergence_threshold', 1.5),
                 'items' => [],
                 'machines' => [],
@@ -290,6 +297,9 @@ class JudgehostController extends Controller
             ]]);
         }
 
-        return response()->json(['data' => $calibration->forContest($contest)]);
+        return response()->json(['data' => array_merge($calibration->forContest($contest), [
+            'contest_id' => $contest->id,
+            'contests' => $contestList,
+        ])]);
     }
 }

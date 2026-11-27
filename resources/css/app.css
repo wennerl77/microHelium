@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./scoreboard.css";
 
 /* Issue #257 -- o plugin estava declarado so em `tailwind.config.js`, que o
    Tailwind v4 nao le sem `@config`. Sem esta linha, `animate-in`,

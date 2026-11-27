@@ -51,12 +51,24 @@
                 <label class="block text-sm font-medium text-foreground mb-1">Data e Horário de Início</label>
                 <div class="flex flex-wrap sm:flex-nowrap gap-3 max-w-md">
                     <div class="w-full sm:w-1/2">
-                        <label for="start_date" class="block text-xs text-muted-foreground mb-1">Data de início</label>
-                        <input type="date" id="start_date" name="start_date" value="{{ old('start_date', now()->format('Y-m-d')) }}" required class="block w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground text-sm">
+                        <label for="start_date_display" class="block text-xs text-muted-foreground mb-1">Data de início</label>
+                        @include('partials.date-input', [
+                            'name' => 'start_date',
+                            'id' => 'start_date',
+                            'displayId' => 'start_date_display',
+                            'value' => old('start_date', now()->format('Y-m-d')),
+                            'required' => true,
+                        ])
                     </div>
                     <div class="w-full sm:w-1/2">
-                        <label for="start_time" class="block text-xs text-muted-foreground mb-1">Horário de início</label>
-                        <input type="time" id="start_time" name="start_time" value="{{ old('start_time') }}" required class="block w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground text-sm">
+                        <label for="start_time_hour" class="block text-xs text-muted-foreground mb-1">Horário de início</label>
+                        @include('partials.time-input', [
+                            'name' => 'start_time',
+                            'id' => 'start_time',
+                            'hourId' => 'start_time_hour',
+                            'value' => old('start_time'),
+                            'required' => true,
+                        ])
                     </div>
                 </div>
                 <p class="text-xs text-muted-foreground mt-1.5">

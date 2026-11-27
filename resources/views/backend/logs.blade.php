@@ -38,13 +38,25 @@
             </div>
 
             <div>
-                <label for="from" class="block text-sm font-medium text-foreground mb-1">De</label>
-                <input id="from" type="date" name="from" value="{{ $filters['from'] }}" class="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground">
+                <label for="from_display" class="block text-sm font-medium text-foreground mb-1">De</label>
+                @include('partials.date-input', [
+                    'name' => 'from',
+                    'id' => 'from',
+                    'displayId' => 'from_display',
+                    'value' => $filters['from'],
+                    'inputClass' => 'w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground',
+                ])
             </div>
 
             <div>
-                <label for="to" class="block text-sm font-medium text-foreground mb-1">Até</label>
-                <input id="to" type="date" name="to" value="{{ $filters['to'] }}" class="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground">
+                <label for="to_display" class="block text-sm font-medium text-foreground mb-1">Até</label>
+                @include('partials.date-input', [
+                    'name' => 'to',
+                    'id' => 'to',
+                    'displayId' => 'to_display',
+                    'value' => $filters['to'],
+                    'inputClass' => 'w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground',
+                ])
             </div>
 
             <div>

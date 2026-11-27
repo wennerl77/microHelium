@@ -6,6 +6,7 @@ use App\Console\Commands\ReconcileStuckRunsCommand;
 use App\Http\Controllers\Controller;
 use App\Models\Contest;
 use App\Models\Run;
+use App\Support\ContestResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,10 +44,20 @@ class JudgingHealthController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $contest = Contest::where('is_active', true)->where('is_practice', false)->first();
+        ['contests' => $contests, 'contest' => $contest] = ContestResolver::resolve(
+            $user,
+            $request->integer('contest_id') ?: null,
+            activeOnly: true
+        );
+        $contestList = $contests->map(fn (Contest $c) => ['id' => $c->id, 'name' => $c->name])->values()->all();
 
         if (! $contest) {
-            return response()->json(['data' => $this->empty()]);
+            return response()->json([
+                'data' => array_merge($this->empty(), [
+                    'contest_id' => null,
+                    'contests' => $contestList,
+                ]),
+            ]);
         }
 
         // The horizon the spec asks to be defined before materialising
@@ -84,6 +95,8 @@ class JudgingHealthController extends Controller
         return response()->json([
             'data' => [
                 'generated_at' => now()->toISOString(),
+                'contest_id' => $contest->id,
+                'contests' => $contestList,
                 'watchdog' => $this->watchdog(),
                 'summary' => $summary,
                 'items' => $visible->forPage($page, self::PER_PAGE)->values()->all(),

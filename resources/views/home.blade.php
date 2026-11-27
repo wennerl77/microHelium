@@ -9,8 +9,8 @@
         <h2>{!! __('Grandes soluções<br>começam com uma tentativa.') !!}</h2>
         <p>{{ __('Escolha um problema, desenvolva sua ideia e acompanhe cada conquista do seu time.') }}</p>
         <div class="mt-6 flex flex-wrap gap-3">
-            <a href="/exercises" class="button-primary">{{ __('Explorar problemas') }} <span aria-hidden="true">→</span></a>
-            <a href="/scoreboard" class="button-arena">{{ __('Abrir placar') }} <span aria-hidden="true">↗</span></a>
+            <a href="{{ isset($contest) && $contest ? route('exercises', ['contest_id' => $contest->id]) : '/exercises' }}" class="button-primary">{{ __('Explorar problemas') }} <span aria-hidden="true">→</span></a>
+            <a href="{{ isset($contest) && $contest ? route('scoreboard', ['contest_id' => $contest->id]) : '/scoreboard' }}" class="button-arena">{{ __('Abrir placar') }} <span aria-hidden="true">↗</span></a>
         </div>
     </div>
     <pato-stage></pato-stage>
@@ -70,7 +70,19 @@
 
     </div>
     <aside class="space-y-5">
-        <section class="surface p-6"><p class="eyebrow mb-3">{{ __('SUA COMPETIÇÃO') }}</p><contest-timer></contest-timer><p class="text-sm text-muted-foreground mt-4 mb-5">{{ __('Confira a classificação e acompanhe os resultados dos times.') }}</p><a href="/scoreboard" class="button-secondary w-full">{{ __('Abrir placar') }} →</a></section>
+        <section class="surface p-6">
+            <p class="eyebrow mb-3">{{ __('SUA COMPETIÇÃO') }}</p>
+            @include('partials.contest-selector', [
+                'contests' => $contests ?? collect(),
+                'contest' => $contest ?? null,
+                'action' => auth()->check() ? route('home') : url('/'),
+                'selectId' => 'home-contest-select',
+                'formClass' => 'mb-4',
+            ])
+            <contest-timer :contest='@json($contestClock ?? null)' :controlled="true"></contest-timer>
+            <p class="text-sm text-muted-foreground mt-4 mb-5">{{ __('Confira a classificação e acompanhe os resultados dos times.') }}</p>
+            <a href="{{ isset($contest) && $contest ? route('scoreboard', ['contest_id' => $contest->id]) : '/scoreboard' }}" class="button-secondary w-full">{{ __('Abrir placar') }} →</a>
+        </section>
         <section class="surface p-6"><h2 class="font-semibold mb-2">{{ __('Uma dúvida no caminho?') }}</h2><p class="text-sm text-muted-foreground mb-5">{{ __('Consulte o guia ou envie uma pergunta para a organização.') }}</p><div class="flex flex-col gap-3"><a href="/ajuda" class="text-sm text-primary font-semibold">{{ __('Guia da competição') }} →</a><a href="/clarifications" class="text-sm text-primary font-semibold">{{ __('Ver clarificações') }} →</a></div></section>
     </aside>
 </div>

@@ -1,7 +1,7 @@
 # MicroHelium Makefile
 # Docker commands for development and production
 
-.PHONY: help setup dev-up dev-up-cf dev-down prod-up prod-up-cf prod-down up-prod build up down restart dev logs shell migrate seed seed-admin seed-questions seed-templates seed-schools seed-full prova-1 backup-db restore-db fresh test test-frontend lint format deploy rollback smoke composer npm node artisan check-buildx dev-tools cloudflare-up cloudflare-down cloudflare-status fix-permissions watch
+.PHONY: help setup dev-up dev-up-cf dev-down dev-admin dev-seed prod-up prod-down prod-admin prod-seed up-prod build up down restart dev logs shell migrate seed seed-admin seed-questions seed-templates seed-schools import-schools prova-1 backup-db restore-db fresh test test-frontend lint format deploy rollback smoke composer npm node artisan check-buildx dev-tools cloudflare-up cloudflare-down cloudflare-status fix-permissions watch
 
 # Toolchain profile for compilers (maratona = ~2.1 GB, scripting = ~2.3 GB, funcional = ~4.5 GB, completo = ~9.4 GB)
 JUDGE_PROFILE ?= maratona
@@ -16,19 +16,21 @@ STRIP_BUILDERS_CMD = docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR):
 help:
 	@echo "MicroHelium Docker Commands"
 	@echo ""
-	@echo "Desenvolvimento (com Seeders):"
-	@echo "  make dev-up      - Constrói e inicializa DEV no perfil maratona (migrações + seeders + Vite/Mailpit)"
+	@echo "Desenvolvimento:"
+	@echo "  make dev-up      - Constrói e inicializa DEV no perfil maratona (migrações + Vite/Mailpit, sem seeders)"
 	@echo "  make dev-up-cf   - Inicializa DEV junto com o Cloudflare Tunnel para acesso remoto"
-	@echo "  make dev-down    - Para os contêineres de desenvolvimento"
+	@echo "  make dev-down    - Para os contêineres de desenvolvimento (mantém o túnel ativo)"
+	@echo "  make dev-admin   - Cria o usuário administrador padrão de DEV (admin / admin123)"
+	@echo "  make dev-seed    - Executa todos os seeders de DEV (demo + Prova 1 + templates + escolas)"
 	@echo ""
 	@echo "Produção:"
-	@echo "  make prod-up     - Constrói e inicializa PROD no perfil maratona (migrações + admin seeder apenas)"
-	@echo "  make prod-up-cf  - Inicializa PROD junto com o Cloudflare Tunnel para acesso remoto"
-	@echo "  make prod-down   - Para os contêineres de produção"
+	@echo "  make prod-up     - Constrói e inicializa PROD + Cloudflare Tunnel (sem seeders)"
+	@echo "  make prod-down   - Para os contêineres de produção (NUNCA derruba o Cloudflare Tunnel)"
+	@echo "  make prod-admin  - Cria admin de PROD usando DEFAULT_ADMIN_EMAIL e DEFAULT_ADMIN_PASSWORD do .env"
+	@echo "  make prod-seed   - Executa seeders de PROD (escolas, times, templates e questões da prova)"
 	@echo ""
 	@echo "Banco de Dados & Backups:"
-	@echo "  make seed-admin  - Cria o usuário administrador padrão (seguro para produção)"
-	@echo "  make prova-1     - Importa as 22 questões da Prova 1 no Problem Bank e Polygon com C++ e 100+ testes"
+	@echo "  make import-schools - Reimporta escolas, equipes e participantes do CSV"
 	@echo "  make backup-db   - Realiza backup completo do banco de dados (.sql)"
 	@echo "  make restore-db FILE=<path> - Restaura dump SQL completo no banco de dados"
 	@echo ""
@@ -60,26 +62,33 @@ help:
 	@echo "  make test-frontend - Executa testes frontend com Node.js"
 	@echo ""
 	@echo "Seeders & Carga de Dados:"
-	@echo "  make seed-admin     - Cria o usuário administrador padrão"
-	@echo "  make seed-questions - Carrega as 22 questões no Problem Bank e Polygon"
-	@echo "  make seed-templates - Cria os templates fixos de prova N1, N2 e N3"
-	@echo "  make seed-schools   - Importa escolas, equipes e participantes do CSV"
-	@echo "  make prova-1        - Importa questões, templates e escolas da Prova 1"
-	@echo "  make seed-full      - Executa migrações e todos os seeders de uma vez"
+	@echo "  make dev-admin      - Cria admin de DEV (admin / admin123)"
+	@echo "  make dev-seed       - Popula banco de DEV (demo + Prova 1 + templates + escolas)"
+	@echo "  make prod-admin     - Cria admin de PROD via .env (DEFAULT_ADMIN_EMAIL/PASSWORD)"
+	@echo "  make prod-seed      - Popula banco de PROD (escolas, times, templates e Prova 1)"
+	@echo "  make import-schools - Reimporta escolas, equipes e participantes do CSV"
 
 # =============================================================================
 # Desenvolvimento (com Seeders)
 # =============================================================================
 
 dev-up: check-buildx
-	@JUDGE_PROFILE=$(JUDGE_PROFILE) RUN_SEEDERS=true COMPOSE_PROFILE=dev CLOUDFLARE=$(CLOUDFLARE) bash scripts/docker-setup.sh $(if $(filter true 1 yes,$(CLOUDFLARE)),--cloudflare)
+	@JUDGE_PROFILE=$(JUDGE_PROFILE) RUN_SEEDERS=false COMPOSE_PROFILE=dev CLOUDFLARE=$(CLOUDFLARE) bash scripts/docker-setup.sh $(if $(filter true 1 yes,$(CLOUDFLARE)),--cloudflare)
 
 dev-up-cf:
 	@$(MAKE) dev-up CLOUDFLARE=true
 
 dev-down:
 	@docker compose --profile dev down
-	@if [ "$(CLOUDFLARE)" = "true" ] || [ "$(CLOUDFLARE)" = "1" ] || [ "$(CLOUDFLARE)" = "yes" ]; then $(MAKE) cloudflare-down; fi
+
+dev-admin:
+	@echo "👤 Criando administrador padrão de DEV (admin / admin123)..."
+	@docker compose exec -T -e DEFAULT_ADMIN_USERNAME=admin -e DEFAULT_ADMIN_EMAIL=admin@microhelium.local -e DEFAULT_ADMIN_PASSWORD=admin123 app php artisan db:seed --class=AdminSeeder --force
+
+dev-seed: migrate dev-admin
+	@echo "🌱 Executando seeders de DEV (demo + Prova 1 + templates + escolas)..."
+	@docker compose exec -T app php artisan db:seed --force
+	@docker compose exec -T app php artisan db:seed --class=Prova1Seeder --force
 
 # Aliases de compatibilidade para desenvolvimento
 setup: dev-up
@@ -167,17 +176,7 @@ seed-schools:
 	@echo "🌱 Importando escolas, equipes por nível e participantes do CSV..."
 	@docker compose exec -T app php artisan db:seed --class=SchoolSeeder --force
 
-seed-full: migrate seed-admin seed-questions seed-templates seed-schools
-	@echo ""
-	@echo "========================================================="
-	@echo "✅ SEED FULL CONCLUÍDO COM SUCESSO!"
-	@echo "========================================================="
-	@echo "  - Migrações aplicadas"
-	@echo "  - Administrador criado (admin / secret123)"
-	@echo "  - 22 questões no Problem Bank & Polygon"
-	@echo "  - Templates de prova N1, N2 e N3 criados"
-	@echo "  - 10 Escolas, 46 Equipes e 129 Alunos importados"
-	@echo "========================================================="
+import-schools: seed-schools
 
 prova-1:
 	@echo "Importando questões, templates e escolas da Prova 1..."
@@ -357,21 +356,27 @@ prod-up: check-buildx
 	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) up -d --wait --wait-timeout 120 db redis
 	@echo "Executando migrações do banco de dados..."
 	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) run --rm -T artisan migrate --force
-	@echo "Garantindo usuário administrador padrão..."
-	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) run --rm -T artisan db:seed --class=AdminSeeder --force
 	@echo "Iniciando todos os serviços de produção..."
 	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) up -d
-	@if [ "$(CLOUDFLARE)" = "true" ] || [ "$(CLOUDFLARE)" = "1" ] || [ "$(CLOUDFLARE)" = "yes" ]; then \
-		$(MAKE) cloudflare-up; \
-	fi
-
-prod-up-cf:
-	@$(MAKE) prod-up CLOUDFLARE=true
+	@$(MAKE) cloudflare-up
 
 prod-down:
 	@rm -f public/hot
-	@if [ "$(CLOUDFLARE)" = "true" ] || [ "$(CLOUDFLARE)" = "1" ] || [ "$(CLOUDFLARE)" = "yes" ]; then $(MAKE) cloudflare-down; fi
 	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) down
+
+prod-admin:
+	@EMAIL=$$(grep -E '^DEFAULT_ADMIN_EMAIL=' .env 2>/dev/null | cut -d= -f2- | tr -d '\r"'); \
+	PASS=$$(grep -E '^DEFAULT_ADMIN_PASSWORD=' .env 2>/dev/null | cut -d= -f2- | tr -d '\r"'); \
+	if [ -z "$$EMAIL" ] || [ -z "$$PASS" ]; then \
+		echo "ERRO: DEFAULT_ADMIN_EMAIL e DEFAULT_ADMIN_PASSWORD devem estar definidos no .env para criar o admin de produção." >&2; \
+		exit 1; \
+	fi; \
+	echo "👤 Criando administrador de PROD ($$EMAIL)..."; \
+	IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) exec -T -e DEFAULT_ADMIN_EMAIL="$$EMAIL" -e DEFAULT_ADMIN_PASSWORD="$$PASS" app php artisan db:seed --class=AdminSeeder --force
+
+prod-seed:
+	@echo "🌱 Executando seeders de PROD (escolas, times, templates e Prova 1)..."
+	@IMAGE_TAG=$(IMAGE_TAG) $(PROD_COMPOSE) exec -T app php artisan db:seed --class=Prova1Seeder --force
 
 # Aliases de conveniência para produção
 up-prod: prod-up
