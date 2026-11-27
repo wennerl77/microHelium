@@ -369,4 +369,30 @@ class ProblemControllerTest extends TestCase
 
         $this->get("/exercise/{$problem->id}/enunciado")->assertNotFound();
     }
+
+    public function test_may_see_problems_returns_false_after_contest_ends_for_non_staff(): void
+    {
+        $contest = Contest::factory()->create([
+            'is_active' => true,
+            'is_public' => true,
+            'start_time' => now()->subHours(3),
+            'duration' => 60,
+        ]);
+        $problem = Problem::factory()->create([
+            'contest_id' => $contest->id,
+            'basename' => 'encerrado',
+            'description_file' => 'encerrado.pdf',
+        ]);
+        $this->statementFile($problem, 'encerrado.pdf');
+
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
+        $admin = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'admin']);
+
+        $this->assertFalse($contest->maySeeProblems($team));
+        $this->assertTrue($contest->maySeeProblems($admin));
+
+        $this->actingAs($admin)
+            ->get("/exercise/{$problem->id}/enunciado")
+            ->assertOk();
+    }
 }
