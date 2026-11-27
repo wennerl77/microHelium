@@ -133,7 +133,7 @@
             </div>
 
             <div class="sb-clock">
-                <contest-timer></contest-timer>
+                <contest-timer :contest='@json($contestClock ?? null)' :controlled="true"></contest-timer>
             </div>
         </div>
 
@@ -154,7 +154,19 @@
             </dl>
 
             <div class="sb-arena-actions">
-                <a href="/scoreboard/export" class="button-arena sb-action-export">{{ __('Exportar CSV') }}</a>
+                @include('partials.contest-selector', [
+                    'contests' => $contests ?? collect(),
+                    'contest' => $contest,
+                    'action' => route('scoreboard'),
+                    'selectId' => 'sb-contest-select',
+                    'labelClass' => 'text-slate-300',
+                    'selectClass' => 'bg-[#050e28] text-white border-[#5d7491]',
+                    'buttonClass' => 'sb-btn-arena-ghost',
+                ])
+                <a href="{{ $contest ? route('scoreboard.export', ['contest_id' => $contest->id]) : route('scoreboard.export') }}" class="button-arena sb-action-export">{{ __('Exportar CSV') }}</a>
+                @if($contest && $contest->isFrozen() && auth()->user() && (auth()->user()->isAdmin() || auth()->user()->isJudge() || auth()->user()->isStaff()))
+                    <a href="{{ route('scoreboard.resolver', ['contest_id' => $contest->id]) }}" class="sb-btn-arena-ghost">{{ __('Modo Revelação') }}</a>
+                @endif
                 @if($currentUserInScoreboard)
                     <button type="button" id="sb-jump-me" class="sb-btn-arena-ghost" data-sb-jump-me>{{ __('Meu time') }}</button>
                 @endif
@@ -589,88 +601,102 @@
         @endif
 
         <footer class="sb-board-footer">
-            <div class="sb-legend">
-                <h3 class="sb-footer-title">{{ __('Legenda') }}</h3>
-                @php
-                    $legendProblem = $problems->first();
-                @endphp
-                <ul class="sb-legend-items">
-                    <li class="sb-legend-item">
-                        <span class="sb-legend-badge sb-legend-badge--fts" aria-hidden="true">
-                            @if($legendProblem)
-                                @include('partials.scoreboard-balloon', [
-                                    'problemId' => $legendProblem->id,
-                                    'firstSolver' => true,
-                                    'problemShort' => $legendProblem->short_name,
-                                    'problemName' => $legendProblem->name,
-                                    'solvedTime' => null,
-                                    'attempts' => null,
-                                    'colorName' => $balloonColors[$legendProblem->id]['name'] ?? $legendProblem->color_name,
-                                    'size' => 'xs',
-                                    'decorativeOnly' => true,
-                                ])
-                            @else
-                                <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="#FFD900">
-                                    <polygon points="12,2 15.1,8.3 22,9.3 17,14.2 18.2,21 12,17.8 5.8,21 7,14.2 2,9.3 8.9,8.3" />
-                                </svg>
-                            @endif
-                        </span>
-                        <span>{{ __('Primeiro a resolver') }}</span>
-                    </li>
-                    <li class="sb-legend-item">
-                        <span class="sb-legend-badge sb-legend-badge--ac" aria-hidden="true">+</span>
-                        <span>{{ __('Problema aceito') }}</span>
-                    </li>
-                    <li class="sb-legend-item">
-                        <span class="sb-legend-badge sb-legend-badge--pending" aria-hidden="true">?</span>
-                        <span>{{ __('Submissão pendente (congelamento)') }}</span>
-                    </li>
-                    <li class="sb-legend-item">
-                        <span class="sb-legend-badge sb-legend-badge--wa" aria-hidden="true">&minus;1</span>
-                        <span>{{ __('Tentativas incorretas') }}</span>
-                    </li>
-                    <li class="sb-legend-item">
-                        <span class="sb-legend-badge sb-legend-badge--empty" aria-hidden="true">&middot;</span>
-                        <span>{{ __('Não tentado') }}</span>
-                    </li>
-                </ul>
-                <div class="sb-legend-terms">
-                    <p><strong>{{ __('Resolvidos:') }}</strong> {{ __('Número de problemas aceitos') }}</p>
-                    <p><strong>{{ __('Penalidade:') }}</strong> {{ __('Tempo total + penalidades por erros') }}</p>
-                </div>
-            </div>
-
-            @if($problems->isNotEmpty())
-            <div class="sb-balloon-guide">
-                <h3 class="sb-footer-title">{{ __('Guia de balões da prova') }}</h3>
-                <ul class="sb-balloon-list">
-                    @foreach($problems as $problem)
+            <details class="sb-legend-disclosure">
+                <summary class="sb-legend-summary">
+                    <span class="sb-footer-title">
+                        {{ $problems->isNotEmpty() ? __('Legenda e guia de balões') : __('Legenda') }}
+                    </span>
+                    <svg class="sb-legend-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </summary>
+                <div class="sb-legend-body">
+                    <div class="sb-legend">
+                        @if($problems->isNotEmpty())
+                            <h3 class="sb-footer-title">{{ __('Legenda') }}</h3>
+                        @endif
                         @php
-                            $problemColorName = $balloonColors[$problem->id]['name'] ?? $problem->color_name;
-                            $guideColor = filled($problemColorName) ? $problemColorName : __('padrão');
+                            $legendProblem = $problems->first();
                         @endphp
-                        <li class="sb-balloon-guide-item">
-                            @include('partials.scoreboard-balloon', [
-                                'problemId' => $problem->id,
-                                'firstSolver' => false,
-                                'problemShort' => $problem->short_name,
-                                'problemName' => $problem->name,
-                                'solvedTime' => null,
-                                'attempts' => null,
-                                'colorName' => $problemColorName,
-                                'size' => 'sm',
-                                'decorativeOnly' => true,
-                            ])
-                            <span class="sb-balloon-guide-text">
-                                <strong>{{ $problem->short_name }}</strong>
-                                <span>{{ $problem->name }}</span>
-                                <span class="sb-balloon-guide-color">({{ $guideColor }})</span>
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            @endif
+                        <ul class="sb-legend-items">
+                            <li class="sb-legend-item">
+                                <span class="sb-legend-badge sb-legend-badge--fts" aria-hidden="true">
+                                    @if($legendProblem)
+                                        @include('partials.scoreboard-balloon', [
+                                            'problemId' => $legendProblem->id,
+                                            'firstSolver' => true,
+                                            'problemShort' => $legendProblem->short_name,
+                                            'problemName' => $legendProblem->name,
+                                            'solvedTime' => null,
+                                            'attempts' => null,
+                                            'colorName' => $balloonColors[$legendProblem->id]['name'] ?? $legendProblem->color_name,
+                                            'size' => 'xs',
+                                            'decorativeOnly' => true,
+                                        ])
+                                    @else
+                                        <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="#FFD900">
+                                            <polygon points="12,2 15.1,8.3 22,9.3 17,14.2 18.2,21 12,17.8 5.8,21 7,14.2 2,9.3 8.9,8.3" />
+                                        </svg>
+                                    @endif
+                                </span>
+                                <span>{{ __('Primeiro a resolver') }}</span>
+                            </li>
+                            <li class="sb-legend-item">
+                                <span class="sb-legend-badge sb-legend-badge--ac" aria-hidden="true">+</span>
+                                <span>{{ __('Problema aceito') }}</span>
+                            </li>
+                            <li class="sb-legend-item">
+                                <span class="sb-legend-badge sb-legend-badge--pending" aria-hidden="true">?</span>
+                                <span>{{ __('Submissão pendente (congelamento)') }}</span>
+                            </li>
+                            <li class="sb-legend-item">
+                                <span class="sb-legend-badge sb-legend-badge--wa" aria-hidden="true">&minus;1</span>
+                                <span>{{ __('Tentativas incorretas') }}</span>
+                            </li>
+                            <li class="sb-legend-item">
+                                <span class="sb-legend-badge sb-legend-badge--empty" aria-hidden="true">&middot;</span>
+                                <span>{{ __('Não tentado') }}</span>
+                            </li>
+                        </ul>
+                        <div class="sb-legend-terms">
+                            <p><strong>{{ __('Resolvidos:') }}</strong> {{ __('Número de problemas aceitos') }}</p>
+                            <p><strong>{{ __('Penalidade:') }}</strong> {{ __('Tempo total + penalidades por erros') }}</p>
+                        </div>
+                    </div>
+
+                    @if($problems->isNotEmpty())
+                    <div class="sb-balloon-guide">
+                        <h3 class="sb-footer-title">{{ __('Guia de balões da prova') }}</h3>
+                        <ul class="sb-balloon-list">
+                            @foreach($problems as $problem)
+                                @php
+                                    $problemColorName = $balloonColors[$problem->id]['name'] ?? $problem->color_name;
+                                    $guideColor = filled($problemColorName) ? $problemColorName : __('padrão');
+                                @endphp
+                                <li class="sb-balloon-guide-item">
+                                    @include('partials.scoreboard-balloon', [
+                                        'problemId' => $problem->id,
+                                        'firstSolver' => false,
+                                        'problemShort' => $problem->short_name,
+                                        'problemName' => $problem->name,
+                                        'solvedTime' => null,
+                                        'attempts' => null,
+                                        'colorName' => $problemColorName,
+                                        'size' => 'sm',
+                                        'decorativeOnly' => true,
+                                    ])
+                                    <span class="sb-balloon-guide-text">
+                                        <strong>{{ $problem->short_name }}</strong>
+                                        <span>{{ $problem->name }}</span>
+                                        <span class="sb-balloon-guide-color">({{ $guideColor }})</span>
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @endif
+                </div>
+            </details>
         </footer>
     </section>
 </div>

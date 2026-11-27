@@ -44,6 +44,9 @@
             <h2>2. Revelar e finalizar</h2>
             @if($contest->isFrozen())
                 <p class="feature-help">Revelar publica os resultados ocultos. Essa ação não pode ser desfeita.</p>
+                <div>
+                    <a href="{{ route('scoreboard.resolver', ['contest_id' => $contest->id]) }}" class="button-secondary">Abrir Modo Revelação</a>
+                </div>
                 @if($contest->isRunning())
                     <p class="feature-message">Aguarde o término da competição para revelar o placar.</p>
                 @else
@@ -157,14 +160,28 @@
                  conversão — se um segundo intervalo for removido antes deste,
                  ela muda. --}}
             <div class="feature-field">
-                <label for="ajuste-inicio">Início da parada (horário do relógio)</label>
-                <input id="ajuste-inicio" name="starts_at" type="datetime-local" value="{{ old('starts_at') }}" required>
+                <label for="ajuste-inicio_date">Início da parada (horário do relógio)</label>
+                @include('partials.datetime-input', [
+                    'name' => 'starts_at',
+                    'id' => 'ajuste-inicio',
+                    'displayId' => 'ajuste-inicio_date',
+                    'value' => old('starts_at'),
+                    'required' => true,
+                    'selectClass' => 'px-2.5 py-2 bg-background border border-border rounded-lg text-foreground text-sm tabular-nums !w-[4.5rem]',
+                ])
                 @error('starts_at')<p class="feature-message feature-error">{{ $message }}</p>@enderror
             </div>
 
             <div class="feature-field">
-                <label for="ajuste-fim">Retorno</label>
-                <input id="ajuste-fim" name="ends_at" type="datetime-local" value="{{ old('ends_at') }}" required>
+                <label for="ajuste-fim_date">Retorno</label>
+                @include('partials.datetime-input', [
+                    'name' => 'ends_at',
+                    'id' => 'ajuste-fim',
+                    'displayId' => 'ajuste-fim_date',
+                    'value' => old('ends_at'),
+                    'required' => true,
+                    'selectClass' => 'px-2.5 py-2 bg-background border border-border rounded-lg text-foreground text-sm tabular-nums !w-[4.5rem]',
+                ])
                 @error('ends_at')<p class="feature-message feature-error">{{ $message }}</p>@enderror
             </div>
 
