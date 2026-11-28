@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contest;
 use App\Models\Run;
+use App\Services\Clics\FreezeWindow;
 use App\Support\SourceText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,7 +26,7 @@ class SubmissionController extends Controller
         $totalCount = 0;
 
         if ($userId && Schema::hasTable('runs')) {
-            $submissions = DB::table('runs')
+            $rows = DB::table('runs')
                 ->leftJoin('problems', 'runs.problem_id', '=', 'problems.id')
                 ->leftJoin('answers', 'runs.answer_id', '=', 'answers.id')
                 ->leftJoin('languages', 'runs.language_id', '=', 'languages.id')
@@ -38,8 +40,24 @@ class SubmissionController extends Controller
                     'answers.short_name as result', 'languages.name as language',
                     'contests.verification_required as contest_verification_required')
                 ->orderBy('runs.created_at', 'desc')
-                ->get()
-                ->map(fn ($submission) => $this->maskWithheldRow($submission));
+                ->get();
+
+            $contestIds = $rows->pluck('contest_id')->filter()->unique()->all();
+            $contests = $contestIds !== []
+                ? Contest::whereIn('id', $contestIds)->get()->keyBy('id')
+                : collect();
+            $freezeWindows = [];
+
+            $submissions = $rows->map(function ($submission) use ($contests, &$freezeWindows) {
+                $contest = $submission->contest_id ? $contests->get($submission->contest_id) : null;
+                $freeze = null;
+
+                if ($contest && $contest->unfrozen_at === null) {
+                    $freeze = $freezeWindows[$contest->id] ??= app(FreezeWindow::class);
+                }
+
+                return $this->maskWithheldRow($submission, $contest, $freeze);
+            });
 
             // Counted AFTER the mask, on purpose: "3 aceitas" next to three
             // rows that show no verdict would announce the withheld one as
@@ -65,6 +83,8 @@ class SubmissionController extends Controller
         }
 
         $run->load(['problem', 'language', 'answer', 'contest']);
+
+        $isFrozen = $run->isFrozenFromViewer() && ! Run::viewerSeesWithheldVerdicts($user);
 
         // Issue #138. The check above is "is this run yours"; this one is
         // "has the verdict been released". A team reaching its own run is
@@ -95,7 +115,7 @@ class SubmissionController extends Controller
             $sourceCode = $sourceIsBinary ? null : $conteudo;
         }
 
-        return view('submission-show', compact('run', 'sourceCode', 'sourceIsBinary', 'sourceBytes'));
+        return view('submission-show', compact('run', 'sourceCode', 'sourceIsBinary', 'sourceBytes', 'isFrozen'));
     }
 
     /**
@@ -142,13 +162,24 @@ class SubmissionController extends Controller
      * Staff looking at their own submissions keep the verdict, via the same
      * Run::verdictVisibleTo() rule every other path uses.
      */
-    private function maskWithheldRow(object $submission): object
+    private function maskWithheldRow(object $submission, ?Contest $contest = null, ?FreezeWindow $freeze = null): object
     {
-        if (! $submission->contest_verification_required || $submission->verified_at !== null) {
+        $withheldByVerification = $submission->contest_verification_required && $submission->verified_at === null;
+        $withheldByFreeze = false;
+
+        if ($contest && $contest->unfrozen_at === null && $freeze) {
+            $siteId = $submission->site_id !== null ? (int) $submission->site_id : null;
+            $withheldByFreeze = $freeze->coversAt($contest, $siteId, (int) $submission->contest_time);
+        }
+
+        $viewerSeesWithheld = Run::viewerSeesWithheldVerdicts(auth()->user());
+        $submission->is_frozen = $withheldByFreeze && ! $viewerSeesWithheld;
+
+        if (! $withheldByVerification && ! $withheldByFreeze) {
             return $submission;
         }
 
-        if (Run::viewerSeesWithheldVerdicts(auth()->user())) {
+        if ($viewerSeesWithheld) {
             return $submission;
         }
 
@@ -157,7 +188,18 @@ class SubmissionController extends Controller
         $submission->answer_id = null;
         $submission->judged_time = null;
         $submission->judge_id = null;
+        $submission->judgehost_id = null;
+        $submission->claimed_at = null;
+        $submission->claim_token = null;
+        $submission->reported_claim_token = null;
+        $submission->auto_judge_ip = null;
+        $submission->auto_judge_start = null;
+        $submission->auto_judge_end = null;
         $submission->auto_judge_result = null;
+        $submission->measured_wall_ms = null;
+        $submission->measured_cpu_ms = null;
+        $submission->toolchain_version = null;
+        $submission->toolchain_profile = null;
         $submission->auto_judge_stdout = null;
         $submission->auto_judge_stderr = null;
 

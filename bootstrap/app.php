@@ -5,8 +5,8 @@ use App\Http\Middleware\AuthenticateWebcastCredential;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\ClicsHeaders;
 use App\Http\Middleware\EnsureAccountIsEnabled;
+use App\Http\Middleware\EnsureContestRunningForTeams;
 use App\Http\Middleware\SecurityHeaders;
-use App\Http\Middleware\SetLocale;
 use Helium\Http\Middleware\IsAdminMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -79,7 +79,6 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*');
 
         // Issue #90 -- security headers belong to the response, not to one
         // deployment's nginx config. Appended so it wraps every route,
@@ -93,9 +92,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // grupos do judgehost e do webcast nao autenticam User nenhum.
         $middleware->web(append: [EnsureAccountIsEnabled::class.':web']);
 
-        // Issue #397 -- o idioma escolhido no seletor, guardado na sessao.
-        // No grupo `web` porque e ali que ha sessao.
-        $middleware->web(append: [SetLocale::class]);
         $middleware->api(append: [EnsureAccountIsEnabled::class.':sanctum']);
 
         $middleware->alias([
@@ -103,6 +99,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
             'webcast.auth' => AuthenticateWebcastCredential::class,
             'judgehost.auth' => AuthenticateJudgehost::class,
+            'contest.running' => EnsureContestRunningForTeams::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

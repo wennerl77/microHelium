@@ -574,19 +574,24 @@ class VerdictVerificationTest extends TestCase
     // Staff keep seeing everything
     // -----------------------------------------------------------------
 
-    public function test_a_judge_still_sees_the_withheld_verdict_the_team_cannot(): void
+    public function test_only_admin_sees_the_withheld_verdict_on_the_runs_api(): void
     {
-        // The gate must not blind the people whose job is to release it.
         $team = $this->team();
         $run = $this->judgedRun($team, accepted: true, contestTime: 600);
 
         Sanctum::actingAs($this->judge());
-        $response = $this->getJson("/api/runs/{$run->id}");
+        $judgeResponse = $this->getJson("/api/runs/{$run->id}");
+        $judgeResponse->assertOk();
+        $this->assertNull($judgeResponse->json('answer_id'));
+        $this->assertSame('judging', $judgeResponse->json('status'));
 
-        $response->assertOk();
-        $this->assertSame($this->accepted->id, $response->json('answer_id'));
-        $this->assertSame('judged', $response->json('status'));
-        $this->assertSame('Accepted', $response->json('auto_judge_result'));
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($this->createAdminUser());
+        $adminResponse = $this->getJson("/api/runs/{$run->id}");
+        $adminResponse->assertOk();
+        $this->assertSame($this->accepted->id, $adminResponse->json('answer_id'));
+        $this->assertSame('judged', $adminResponse->json('status'));
+        $this->assertSame('Accepted', $adminResponse->json('auto_judge_result'));
     }
 
     public function test_the_judge_screen_lists_the_runs_whose_verdicts_are_still_being_withheld(): void

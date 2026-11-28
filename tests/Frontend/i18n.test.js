@@ -2,13 +2,12 @@ import './vue-loader.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { readFileSync } from 'node:fs';
 
 // Issue #397 -- o t() le o catalogo que o layout poe na pagina.
 const { t, resetCatalog } = await import('../../resources/js/i18n.js');
 
 function page(catalogJson) {
-    const dom = new JSDOM(`<!doctype html><html lang="es"><body>${catalogJson === null ? '' : `<script type="application/json" id="i18n-catalog">${catalogJson}</script>`}</body></html>`);
+    const dom = new JSDOM(`<!doctype html><html lang="pt-BR"><body>${catalogJson === null ? '' : `<script type="application/json" id="i18n-catalog">${catalogJson}</script>`}</body></html>`);
     globalThis.document = dom.window.document;
     resetCatalog();
 }
@@ -28,11 +27,4 @@ test('the catalog on the page translates, with Laravel-style :name replacements'
 test('a broken catalog leaves the interface in Portuguese instead of breaking the island', () => {
     page('{not json');
     assert.equal(t('Placar congelado'), 'Placar congelado');
-});
-
-test('the Spanish catalog shipped to the browser translates the contest timer labels', () => {
-    const catalog = readFileSync(new URL('../../resources/lang/frontend/es.json', import.meta.url), 'utf8');
-    page(catalog);
-    assert.equal(t('Competição finalizada'), 'Competencia finalizada');
-    assert.equal(t('Começa em'), 'Comienza en');
 });

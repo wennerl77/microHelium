@@ -1,0 +1,508 @@
+{
+  "I01": {
+    "title": "As fornadas de Turing",
+    "visual_kind": "ilustracao",
+    "asset_file": "I01.png",
+    "solution_sha256": "41144fc4bf2531f9a29154d26565818fa02fbfe412afbd6bb790c0f27c4db2a2",
+    "samples": [
+      {
+        "input": "10 3 8 10\n",
+        "output": "22\n3\n",
+        "is_sample": true
+      },
+      {
+        "input": "6 4 30 12\n",
+        "output": "0\n0\n",
+        "is_sample": true
+      },
+      {
+        "input": "15 2 6 12\n",
+        "output": "24\n2\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I02": {
+    "title": "Os carimbos de Hopper",
+    "visual_kind": "ilustracao",
+    "asset_file": "I02.png",
+    "solution_sha256": "5b19e9f917d1628d46f36006b9a6f8ddc4a7a4599699d7af13e9e49a3c7cc631",
+    "samples": [
+      {
+        "input": "24 11\n",
+        "output": "BR\n",
+        "is_sample": true
+      },
+      {
+        "input": "6 6\n",
+        "output": "AMBIGUA\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 31\n",
+        "output": "INVALIDA\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I03": {
+    "title": "Os crachás de Ada",
+    "visual_kind": "diagrama",
+    "asset_file": "I03.png",
+    "solution_sha256": "e548041a80e46fe1b858301a2a16c4b257e0478d0626df02b39ed71290ab4aef",
+    "samples": [
+      {
+        "input": "5\nOBR-2473\nPAT-9874\nbet-1236\nITA-1239\nIPG-12A3\n",
+        "output": "2\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\nBET-0000\nPNV-5500\nIBI-9997\n",
+        "output": "3\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\nOBR12360\nOBR-123\nOBR-12360\nA1B-1236\n",
+        "output": "0\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I04": {
+    "title": "Telescópios na serra",
+    "visual_kind": "ilustracao",
+    "asset_file": "I04.png",
+    "solution_sha256": "22197719b6a21d0043ab0312969d349cfd68aa72c7fdf26407d0f1c809b845c4",
+    "samples": [
+      {
+        "input": "5\n40 12 85 19 60\n",
+        "output": "7\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n100 50 200 100\n",
+        "output": "0\n",
+        "is_sample": true
+      },
+      {
+        "input": "2\n1000000000 1\n",
+        "output": "999999999\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I05": {
+    "title": "O grito cifrado de Joan",
+    "visual_kind": "diagrama",
+    "asset_file": "I05.png",
+    "solution_sha256": "84aaecd2f8e3cf6dde03236b6be82b7c5816277c810f8570f8612d1969004ada",
+    "samples": [
+      {
+        "input": "VAMOPAOQUEIJOTURINGOOB\nPATO\n",
+        "output": "SIM\n20\n",
+        "is_sample": true
+      },
+      {
+        "input": "CAFECOADOMINEIRO\nCODIGO\n",
+        "output": "NAO\n4\n",
+        "is_sample": true
+      },
+      {
+        "input": "PATO\nQUEIJO\n",
+        "output": "NAO\n0\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I06": {
+    "title": "O doce de leite de von Neumann",
+    "visual_kind": "ilustracao",
+    "asset_file": "I06.png",
+    "solution_sha256": "4c9e86186edb9d0247d146161d812b6ce31aa61efbcaf6c973a08aaedd2a6446",
+    "samples": [
+      {
+        "input": "12\n",
+        "output": "2\n3\n",
+        "is_sample": true
+      },
+      {
+        "input": "13\n",
+        "output": "1\n13\n",
+        "is_sample": true
+      },
+      {
+        "input": "49\n",
+        "output": "1\n7\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I07": {
+    "title": "As antenas de Hedy Lamarr",
+    "visual_kind": "diagrama",
+    "asset_file": "I07.png",
+    "solution_sha256": "48f8645b4ecef97e75c1576e8d4c84aa923aea6f839f77398383109f8be239b7",
+    "samples": [
+      {
+        "input": "4 5\n.2#..\n.....\n...3.\n.....\n",
+        "output": "8 1\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 6\n4.1.#.\n",
+        "output": "0 2\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 2\n#.\n.1\n",
+        "output": "2 0\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I08": {
+    "title": "Feira de bottons do PATO",
+    "visual_kind": "ilustracao",
+    "asset_file": "I08.png",
+    "solution_sha256": "f7aa0d7983efc6739c9c331a84118c6ba71077a32d4b533d9f695b1c7455fe40",
+    "samples": [
+      {
+        "input": "8\n10 20 10 30 20 10 40 10\n",
+        "output": "4 3\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n1000000000 42 7 999999999\n",
+        "output": "4 0\n",
+        "is_sample": true
+      },
+      {
+        "input": "5\n77 77 77 77 77\n",
+        "output": "1 2\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I09": {
+    "title": "Os apitos de Babbage",
+    "visual_kind": "diagrama",
+    "asset_file": "I09.png",
+    "solution_sha256": "2289622efd0f893888b901bdfe027b3dcaf1d1969734c43b749ebe3f045ef02e",
+    "samples": [
+      {
+        "input": "4 6 30\n",
+        "output": "2\n10\n",
+        "is_sample": true
+      },
+      {
+        "input": "5 7 30\n",
+        "output": "0\n10\n",
+        "is_sample": true
+      },
+      {
+        "input": "6 18 300\n",
+        "output": "16\n50\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I10": {
+    "title": "A fita circular de Zuse",
+    "visual_kind": "diagrama",
+    "asset_file": "I10.png",
+    "solution_sha256": "9063987d8110599691a3bd55a026a0ef0015b993b0f4cbb4d05be1be38453035",
+    "samples": [
+      {
+        "input": "5 8 12\n01001\nPASGIPAP\n",
+        "output": "3\n11101\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 6 999999997\n0011\nIIPGAS\n",
+        "output": "3\n1011\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 4 7\n100\nSPAI\n",
+        "output": "3\n110\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I11": {
+    "title": "Lagoas para o PATO",
+    "visual_kind": "diagrama",
+    "asset_file": "I11.png",
+    "solution_sha256": "aa5124b8e167dbacd55e1443f63a789a65dfd4c954d39791c5b4b50a44386dc7",
+    "samples": [
+      {
+        "input": "4 5\nAA..A\nAA..A\n..AA.\n...A.\n",
+        "output": "3 4\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 3\n...\n...\n",
+        "output": "0 0\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 4\nAAAA\n...A\nAAAA\n",
+        "output": "1 9\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "I12": {
+    "title": "Balanço energético",
+    "visual_kind": "diagrama",
+    "asset_file": "I12.png",
+    "solution_sha256": "18f49b558747cf07e6c7c951a6a3d6d82d69c38717a32df33525c42c46218589",
+    "samples": [
+      {
+        "input": "8\n-2 5 -1 6 -8 4 3 -2\n",
+        "output": "10\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n-12 -4 -9 -20\n",
+        "output": "-4\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\n1000000000 1000000000 1000000000\n",
+        "output": "3000000000\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "T01": {
+    "title": "O duelo de Shannon",
+    "visual_kind": "ilustracao",
+    "asset_file": "T01.png",
+    "solution_sha256": "5f7859055800d08bc58ff250ca46e9e5a69b5a76a274081203146df7669a12b9",
+    "samples": [
+      {
+        "input": "6\n10 5\n8 3\n7 6\n9 2\n4 5\n6 6\n",
+        "output": "6 3\nA\n",
+        "is_sample": true
+      },
+      {
+        "input": "7\n5 1\n5 1\n5 1\n3 3\n1 5\n1 5\n1 5\n",
+        "output": "4 4\nEMPATE\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\n2 9\n4 4\n1 8\n",
+        "output": "0 2\nB\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "T02": {
+    "title": "Os bilhetes de Noether",
+    "visual_kind": "ilustracao",
+    "asset_file": "T02.png",
+    "solution_sha256": "6da246efc74b248e45c903238260ec4bab5bb54d0ca28c40181e23fe7bbc364d",
+    "samples": [
+      {
+        "input": "7 4\n",
+        "output": "5\n",
+        "is_sample": true
+      },
+      {
+        "input": "6 3\n",
+        "output": "5\n",
+        "is_sample": true
+      },
+      {
+        "input": "100000 2\n",
+        "output": "2499950000\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "T03": {
+    "title": "Listagens de Margaret",
+    "visual_kind": "diagrama",
+    "asset_file": "T03.png",
+    "solution_sha256": "82a0d08d733c8dd83df2d646dd5bc2f848f49f4de7f1107c66d689acb7bb94ff",
+    "samples": [
+      {
+        "input": "4\n3 2 1 1\n",
+        "output": "1\n4\n",
+        "is_sample": true
+      },
+      {
+        "input": "8\n2 2 5 1 1 2 3 4\n",
+        "output": "2\n3 6\n",
+        "is_sample": true
+      },
+      {
+        "input": "5\n10 20 10 20 10\n",
+        "output": "5\n10 20 10 20 10\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "T04": {
+    "title": "O painel de Hamming",
+    "visual_kind": "diagrama",
+    "asset_file": "T04.png",
+    "solution_sha256": "a25dab23249f952994260392ff47842188ee8f818b33eb987dd6bcfcf140c132",
+    "samples": [
+      {
+        "input": "3 2\n1 2 3\n4 5 6\n7 8 9\nDH\n",
+        "output": "1 4 7\n2 5 8\n3 6 9\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 5\n10 20\n30 40\nEEVHD\n",
+        "output": "30 10\n40 20\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 4\n42\nDEHV\n",
+        "output": "42\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G01": {
+    "title": "Os volumes de Knuth",
+    "visual_kind": "diagrama",
+    "asset_file": "G01.png",
+    "solution_sha256": "97ffc926cd60884aa27b936e03f40bff49722123ba5508ae0cd04e6eb75ee519",
+    "samples": [
+      {
+        "input": "5 3\n7 2 5 10 8\n",
+        "output": "14\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 2\n10 10 10 100\n",
+        "output": "100\n",
+        "is_sample": true
+      },
+      {
+        "input": "6 3\n4 3 2 6 1 5\n",
+        "output": "8\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G02": {
+    "title": "Placar dinâmico de Tarjan",
+    "visual_kind": "diagrama",
+    "asset_file": "G02.png",
+    "solution_sha256": "dbaffacbfcb0e7c14c59af27b7a7237b06c31416a6573e454e5fb28ae966a512",
+    "samples": [
+      {
+        "input": "5 5\n10 20 30 40 50\n2 1 3\n1 2 15\n2 1 3\n1 4 -10\n2 2 5\n",
+        "output": "60\n75\n145\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 4\n0 0 0\n1 2 100\n1 2 -30\n2 2 2\n2 1 3\n",
+        "output": "70\n70\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 2\n1000000000 1000000000\n1 1 1000000000\n2 1 2\n",
+        "output": "3000000000\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G03": {
+    "title": "O cupom de Dijkstra",
+    "visual_kind": "diagrama",
+    "asset_file": "G03.png",
+    "solution_sha256": "ca5e6e8f44e055b01b03fbb19ba126afcefd9eaee131429f5488a96b3818a390",
+    "samples": [
+      {
+        "input": "5 5\n1 2 4\n2 3 4\n3 5 4\n1 4 1\n4 5 15\n",
+        "output": "8\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 2\n1 2 10\n3 4 5\n",
+        "output": "-1\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 3\n1 2 1000000000\n2 3 1000000000\n3 4 1000000000\n",
+        "output": "2500000000\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G04": {
+    "title": "A revanche de Newton",
+    "visual_kind": "ilustracao",
+    "asset_file": "G04.png",
+    "solution_sha256": "e79db989e5ec9e746a850fa5f82fcd0a10bd778fdf5f82238864f4f30e841160",
+    "samples": [
+      {
+        "input": "4\n4 6 4 12\n",
+        "output": "4\n6\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\n6 10 15\n",
+        "output": "0\n5\n",
+        "is_sample": true
+      },
+      {
+        "input": "5\n1 7 7 14 9\n",
+        "output": "7\n7\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G05": {
+    "title": "A assinatura de Liskov",
+    "visual_kind": "diagrama",
+    "asset_file": "G05.png",
+    "solution_sha256": "a52c9c15354d2b7f505f75ed99d80d075d7f6059dafb776b7bc360bb9ce3bc05",
+    "samples": [
+      {
+        "input": "patonopatoopato\n",
+        "output": "pato\n",
+        "is_sample": true
+      },
+      {
+        "input": "abaababaaba\n",
+        "output": "aba\n",
+        "is_sample": true
+      },
+      {
+        "input": "liskovliskov\n",
+        "output": "NAO\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "G06": {
+    "title": "A estratégia de Bellman e Torvalds",
+    "visual_kind": "diagrama",
+    "asset_file": "G06.png",
+    "solution_sha256": "cac7b91e4dfb450e7bd0a59386039d14e54d655ee8abe5b20fcdf9c19d2d150f",
+    "samples": [
+      {
+        "input": "3 2 1\n6 10 0\n4 5 1\n3 20 0\n",
+        "output": "27\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 4 2\n2 12 0\n3 18 1\n4 15 0\n5 10 2\n",
+        "output": "33\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 3 2\n-5 -2 -4\n10 25 -3\n-6 -1 -8\n",
+        "output": "15\n",
+        "is_sample": true
+      }
+    ]
+  }
+}

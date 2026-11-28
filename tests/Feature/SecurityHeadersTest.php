@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Contest;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -121,16 +123,19 @@ class SecurityHeadersTest extends TestCase
 
     public function test_a_controllers_own_cache_control_is_not_overwritten(): void
     {
-        // The practice API sets its own; the middleware must not clobber a
+        Contest::factory()->create(['is_active' => true, 'is_practice' => false]);
+
+        // The reports API sets its own; the middleware must not clobber a
         // header a controller chose deliberately.
-        $this->getJson('/api/frontend/practice/problems')
+        $this->actingAs($this->createAdminUser())
+            ->getJson('/api/frontend/reports/judge-history')
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 
     public function test_csp_is_omitted_on_server_errors_in_local_debug_mode(): void
     {
-        \Illuminate\Support\Facades\Route::get('/_test_server_error', function () {
+        Route::get('/_test_server_error', function () {
             abort(500);
         });
 
@@ -147,5 +152,17 @@ class SecurityHeadersTest extends TestCase
             $debugResponse->headers->has('Content-Security-Policy'),
             'CSP should not be sent on 500 server errors in local debug mode to allow error screen rendering'
         );
+    }
+
+    public function test_csp_includes_configured_vite_port_in_local_debug_mode(): void
+    {
+        config(['app.debug' => true, 'app.vite_port' => 5174]);
+        $this->app->detectEnvironment(fn () => 'local');
+
+        $csp = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+
+        $this->assertNotNull($csp);
+        $this->assertStringContainsString('http://localhost:5174', $csp);
+        $this->assertStringContainsString('ws://localhost:5174', $csp);
     }
 }

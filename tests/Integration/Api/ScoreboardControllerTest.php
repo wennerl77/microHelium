@@ -2,10 +2,13 @@
 
 namespace Tests\Integration\Api;
 
+use App\Models\Answer;
 use App\Models\Contest;
 use App\Models\Leaderboard;
 use App\Models\Problem;
+use App\Models\Run;
 use App\Models\Score;
+use App\Models\Site;
 use Helium\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -92,5 +95,71 @@ class ScoreboardControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure(['contest_id', 'problems'])
             ->assertJsonCount(2, 'problems');
+    }
+
+    public function test_user_score_does_not_leak_post_freeze_solves_or_attempts_when_frozen(): void
+    {
+        $contest = Contest::factory()->create([
+            'is_active' => true,
+            'is_public' => true,
+            'start_time' => now()->subMinutes(270),
+            'duration' => 300,
+            'freeze_time' => 60,
+            'unfrozen_at' => null,
+            'penalty' => 20,
+        ]);
+        $site = Site::factory()->create(['contest_id' => $contest->id]);
+        $problemA = Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'A']);
+        $problemB = Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'B']);
+        $yes = Answer::factory()->create(['contest_id' => $contest->id, 'short_name' => 'YES', 'is_accepted' => true]);
+
+        $team = User::factory()->create([
+            'user_type' => 'team',
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+        ]);
+
+        // Pre-freeze solve (minute 50)
+        $preRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problemA->id,
+            'contest_time' => 50 * 60,
+            'status' => 'judged',
+            'answer_id' => $yes->id,
+            'judged_time' => 50 * 60,
+        ]);
+        Score::updateScore($preRun);
+
+        // Post-freeze solve (minute 260) — Score/Leaderboard have 2 solved, frozen has 1 solved
+        $postRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problemB->id,
+            'contest_time' => 260 * 60,
+            'status' => 'judged',
+            'answer_id' => $yes->id,
+            'judged_time' => 260 * 60,
+        ]);
+        Score::updateScore($postRun);
+
+        Sanctum::actingAs($team);
+        $teamResponse = $this->getJson("/api/contests/{$contest->id}/my-score")->assertOk();
+        $teamResponse->assertJsonPath('is_frozen', true);
+        $teamResponse->assertJsonPath('problems_solved', 1);
+        $teamResponse->assertJsonPath('total_time', 50);
+
+        $problemsById = collect($teamResponse->json('problems'))->keyBy('problem_id');
+        $this->assertTrue($problemsById[$problemA->id]['is_solved']);
+        $this->assertFalse($problemsById[$problemB->id]['is_solved']);
+        $this->assertSame(0, $problemsById[$problemB->id]['attempts']);
+
+        // Only admin sees the unfrozen live user score during freeze
+        $admin = User::factory()->create(['user_type' => 'admin']);
+        Sanctum::actingAs($admin);
+        $adminResponse = $this->getJson("/api/contests/{$contest->id}/my-score")->assertOk();
+        $adminResponse->assertJsonPath('is_frozen', false);
     }
 }

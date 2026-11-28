@@ -115,5 +115,35 @@ return [
         'fullname' => env('DEFAULT_ADMIN_NAME', 'Administrator'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Default Lab Staff Credentials (Labs 1, 2 e 3)
+    |--------------------------------------------------------------------------
+    |
+    | Used by StaffLabSeeder and Lab::ensureDefaultsForSite() to provision
+    | and pre-link one distinct staff account per lab.
+    |
+    */
+    'staff_labs' => [
+        1 => [
+            'username' => env('STAFF_LAB1_USERNAME', 'staff_lab1'),
+            'email' => env('STAFF_LAB1_EMAIL', 'staff.lab1@microhelium.local'),
+            'fullname' => env('STAFF_LAB1_FULLNAME', 'Staff Lab 1 - IFMG Ouro Branco'),
+            'password' => env('STAFF_LAB1_PASSWORD'),
+        ],
+        2 => [
+            'username' => env('STAFF_LAB2_USERNAME', 'staff_lab2'),
+            'email' => env('STAFF_LAB2_EMAIL', 'staff.lab2@microhelium.local'),
+            'fullname' => env('STAFF_LAB2_FULLNAME', 'Staff Lab 2 - IFMG Ouro Branco'),
+            'password' => env('STAFF_LAB2_PASSWORD'),
+        ],
+        3 => [
+            'username' => env('STAFF_LAB3_USERNAME', 'staff_lab3'),
+            'email' => env('STAFF_LAB3_EMAIL', 'staff.lab3@microhelium.local'),
+            'fullname' => env('STAFF_LAB3_FULLNAME', 'Staff Lab 3 - IFMG Ouro Branco'),
+            'password' => env('STAFF_LAB3_PASSWORD'),
+        ],
+    ],
+
 ];
 

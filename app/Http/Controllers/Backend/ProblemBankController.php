@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProblemBank;
+use App\Services\Statements\StatementSanitizer;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProblemBankController extends Controller
@@ -15,12 +15,20 @@ class ProblemBankController extends Controller
      *
      * @return View
      */
-    public function index()
+    public function index(StatementSanitizer $sanitizer)
     {
-        $problems = DB::table('problem_bank')
+        $problems = ProblemBank::with('statement')
             ->orderBy('difficulty')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->each(function (ProblemBank $problem) use ($sanitizer): void {
+                $sanitized = $problem->statement
+                    ? $sanitizer->sanitize($problem->statement->html, $problem->statement->css)
+                    : ['html' => '', 'css' => ''];
+
+                $problem->setAttribute('statement_html', $sanitized['html']);
+                $problem->setAttribute('statement_css', $sanitized['css']);
+            });
 
         return view('backend.problem-bank', compact('problems'));
     }

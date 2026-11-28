@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Models\Contest;
 use App\Models\PolygonExercise;
+use App\Models\ProblemStatement;
 use App\Services\Polygon\LanguageLimitDerivationService;
 use App\Services\Polygon\PolygonCalibrationService;
 use App\Services\Polygon\PolygonGeneratorService;
 use App\Services\Polygon\PolygonPublishService;
+use App\Services\Statements\StatementSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 use RuntimeException;
@@ -23,7 +26,8 @@ class PolygonExerciseController extends Controller
         protected PolygonGeneratorService $generatorService,
         protected PolygonCalibrationService $calibrationService,
         protected PolygonPublishService $publishService,
-        protected LanguageLimitDerivationService $limitDerivationService
+        protected LanguageLimitDerivationService $limitDerivationService,
+        protected StatementSanitizer $statementSanitizer
     ) {}
 
     /**
@@ -104,20 +108,29 @@ class PolygonExerciseController extends Controller
             'solution_tle' => 'nullable|string',
             'solution_wrong' => 'nullable|string',
             'additional_solutions' => 'nullable',
+            'html' => 'nullable|string',
+            'css' => 'nullable|string',
+            'statement_html' => 'nullable|string',
+            'statement_css' => 'nullable|string',
         ]);
 
-        $validated['time_limit'] = $validated['time_limit'] ?? 1;
-        $validated['memory_limit'] = $validated['memory_limit'] ?? 256;
-        $validated['output_limit'] = $validated['output_limit'] ?? 1024;
-        $validated['status'] = PolygonExercise::STATUS_DRAFT;
-        $validated['created_by'] = Auth::id() ?? 1;
+        $exerciseData = Arr::except($validated, ['html', 'css', 'statement_html', 'statement_css']);
+        $exerciseData['time_limit'] = $exerciseData['time_limit'] ?? 1;
+        $exerciseData['memory_limit'] = $exerciseData['memory_limit'] ?? 256;
+        $exerciseData['output_limit'] = $exerciseData['output_limit'] ?? 1024;
+        $exerciseData['status'] = PolygonExercise::STATUS_DRAFT;
+        $exerciseData['created_by'] = Auth::id() ?? 1;
 
-        $exercise = PolygonExercise::create($validated);
+        $exercise = PolygonExercise::create($exerciseData);
+        $this->syncStatement($exercise, $request, createIfMissing: true);
+        $exercise->load('statement');
+
+        $data = $this->serializeExercise($exercise);
 
         return response()->json([
-            'data' => $exercise,
+            'data' => $data,
             'exercise' => $exercise,
-            ...$exercise->toArray(),
+            ...$data,
         ], 201);
     }
 
@@ -163,7 +176,7 @@ class PolygonExerciseController extends Controller
      */
     public function show(string|int $id): JsonResponse
     {
-        $exercise = PolygonExercise::with('contest')->findOrFail($id);
+        $exercise = PolygonExercise::with(['contest', 'statement'])->findOrFail($id);
         $testsDir = $exercise->getTempDirectory() . '/tests';
 
         $cases = [];
@@ -211,7 +224,7 @@ class PolygonExerciseController extends Controller
 
         $contests = Contest::select('id', 'name')->orderBy('name')->get();
 
-        $data = $exercise->toArray();
+        $data = $this->serializeExercise($exercise);
         $data['cases'] = $cases;
 
         return response()->json([
@@ -297,6 +310,10 @@ class PolygonExerciseController extends Controller
             'solution_tle' => 'nullable|string',
             'solution_wrong' => 'nullable|string',
             'additional_solutions' => 'nullable',
+            'html' => 'nullable|string',
+            'css' => 'nullable|string',
+            'statement_html' => 'nullable|string',
+            'statement_css' => 'nullable|string',
         ]);
 
         // State machine rule: if calibrated and generator or structural limits changed, revert to draft
@@ -313,15 +330,77 @@ class PolygonExerciseController extends Controller
             }
         }
 
-        $exercise->fill($validated);
+        $exercise->fill(Arr::except($validated, ['html', 'css', 'statement_html', 'statement_css']));
         $exercise->save();
 
+        $this->syncStatement($exercise, $request, createIfMissing: ! $exercise->statement_id);
+        $exercise->load('statement');
+
+        $data = $this->serializeExercise($exercise);
+
         return response()->json([
-            'data' => $exercise,
+            'data' => $data,
             'exercise' => $exercise,
             'message' => 'Rascunho atualizado com sucesso.',
-            ...$exercise->toArray(),
+            ...$data,
         ], 200);
+    }
+
+    /**
+     * Sincroniza e sanitiza o HTML e CSS do enunciado no ProblemStatement vinculado.
+     */
+    private function syncStatement(PolygonExercise $exercise, Request $request, bool $createIfMissing = false): void
+    {
+        $hasHtml = $request->has('html') || $request->has('statement_html');
+        $hasCss = $request->has('css') || $request->has('statement_css');
+
+        if (! $hasHtml && ! $hasCss && ! $createIfMissing) {
+            return;
+        }
+
+        $statement = $exercise->statement;
+
+        $rawHtml = $hasHtml
+            ? (string) ($request->input('html') ?? $request->input('statement_html') ?? '')
+            : (string) ($statement?->html ?? '');
+
+        $rawCss = $hasCss
+            ? (string) ($request->input('css') ?? $request->input('statement_css') ?? '')
+            : (string) ($statement?->css ?? '');
+
+        $sanitized = $this->statementSanitizer->sanitize($rawHtml, $rawCss);
+
+        if ($statement) {
+            $statement->update([
+                'html' => $sanitized['html'],
+                'css' => $sanitized['css'],
+            ]);
+
+            return;
+        }
+
+        $statement = ProblemStatement::create([
+            'html' => $sanitized['html'],
+            'css' => $sanitized['css'],
+            'created_by' => $exercise->created_by ?? Auth::id() ?? 1,
+        ]);
+
+        $exercise->statement_id = $statement->id;
+        $exercise->save();
+    }
+
+    /**
+     * Serializa o exercício incluindo os campos de enunciado HTML/CSS sanitizados.
+     *
+     * @return array<string, mixed>
+     */
+    private function serializeExercise(PolygonExercise $exercise): array
+    {
+        $data = $exercise->toArray();
+        $data['statement_html'] = $exercise->statement?->html ?? '';
+        $data['statement_css'] = $exercise->statement?->css ?? '';
+
+        return $data;
     }
 
     /**

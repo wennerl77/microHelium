@@ -5,6 +5,7 @@ import { useFeature } from './useFeature.js';
 import FeatureState from './FeatureState.vue';
 import FeaturePager from './FeaturePager.vue';
 import FieldError from './FieldError.vue';
+import BrDateInput from '../components/BrDateInput.vue';
 const { data, loading, error, busy, notice, actionError, load, filter, act, query } = useFeature('/api/frontend/managed-accounts');
 const activation = ref(null);
 const search = ref(query.q || ''), fullname = ref(''), username = ref(''), birthdate = ref(''), contest = ref(''), site = ref('');
@@ -24,7 +25,7 @@ watch(() => query.q, value => { search.value = value || ''; });
                 <form class="feature-form" @submit.prevent="create">
                     <label>Nome completo<input v-model="fullname" name="fullname" required maxlength="255" autocomplete="off" :disabled="busy" :aria-invalid="!!actionError?.errors?.fullname" aria-describedby="fullname-error"><FieldError :error="actionError" name="fullname" /></label>
                     <label>Nome de usuário<input v-model="username" name="username" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" :disabled="busy" :aria-invalid="!!actionError?.errors?.username" aria-describedby="username-error"><FieldError :error="actionError" name="username" /></label>
-                    <label>Data de nascimento (opcional)<input v-model="birthdate" name="birthdate" type="date" :disabled="busy" :aria-invalid="!!actionError?.errors?.birthdate" aria-describedby="birthdate-help birthdate-error"><small id="birthdate-help">Sem data informada, a conta permanece privada até revisão da organização.</small><FieldError :error="actionError" name="birthdate" /></label>
+                    <label>Data de nascimento (opcional)<BrDateInput v-model="birthdate" name="birthdate" :disabled="busy" :aria-invalid="!!actionError?.errors?.birthdate" aria-describedby="birthdate-help birthdate-error" /><small id="birthdate-help">Sem data informada, a conta permanece privada até revisão da organização.</small><FieldError :error="actionError" name="birthdate" /></label>
                     <label>Competição<select v-model="contest" name="contest_id" required :disabled="busy" @change="site = ''" :aria-invalid="!!actionError?.errors?.contest_id" aria-describedby="contest_id-error"><option value="">Selecione a competição</option><option v-for="item in data.contests" :key="item.id" :value="item.id">{{ item.name }}</option></select><FieldError :error="actionError" name="contest_id" /></label>
                     <label>Local de participação<select v-model="site" name="site_id" required :disabled="busy || !contest" :aria-invalid="!!actionError?.errors?.site_id" aria-describedby="site_id-error"><option value="">Selecione o local</option><option v-for="item in data.contests.find(item => String(item.id) === String(contest))?.sites || []" :key="item.id" :value="item.id">{{ item.name }}</option></select><FieldError :error="actionError" name="site_id" /></label>
                     <div class="feature-actions feature-wide"><button class="button-primary" :disabled="busy || loading">Criar conta privada</button></div>

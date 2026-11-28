@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Contest;
 use App\Models\ContestTimeAdjustment;
+use App\Models\Site;
 use App\Services\ContestClock;
 use App\Services\ContestFinalizer;
 use App\Services\ContestLifecycle;
+use Helium\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -24,9 +27,11 @@ use Tests\TestCase;
  */
 class CurrentContestStateTest extends TestCase
 {
-    private function current(): ?array
+    private function current(?User $user = null): ?array
     {
-        return $this->getJson('/api/contest/current')->assertStatus(200)->json();
+        $user ??= User::factory()->create(['user_type' => User::TYPE_ADMIN]);
+
+        return $this->actingAs($user)->getJson('/api/contest/current')->assertStatus(200)->json();
     }
 
     /**
@@ -51,9 +56,10 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_a_finished_contest_still_reports_its_freeze(): void
     {
-        $contest = Contest::factory()->finished()->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->finished()->create(['is_public' => true]);
+        $team = User::factory()->create(['user_type' => User::TYPE_TEAM, 'contest_id' => $contest->id]);
 
-        $body = $this->current();
+        $body = $this->current($team);
 
         $this->assertTrue($body['is_ended']);
         $this->assertFalse($body['is_running']);
@@ -67,22 +73,24 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_revealing_is_distinguishable_from_never_having_frozen(): void
     {
-        $contest = Contest::factory()->finished()->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->finished()->create(['is_public' => true]);
+        $team = User::factory()->create(['user_type' => User::TYPE_TEAM, 'contest_id' => $contest->id]);
 
-        $semCongelamento = $this->current();
+        $semCongelamento = $this->current($team);
         $this->assertTrue($semCongelamento['is_frozen']);
 
         $contest->update(['unfrozen_at' => now()]);
 
-        $revelado = $this->current();
+        $revelado = $this->current($team);
         $this->assertFalse($revelado['is_frozen']);
         $this->assertTrue($revelado['is_unfrozen']);
         $this->assertNotNull($revelado['unfrozen_at']);
 
-        $nuncaCongelou = Contest::factory()->running(10)->create(['is_public' => true, 'is_public' => true]);
+        $nuncaCongelou = Contest::factory()->running(10)->create(['is_public' => true]);
         $contest->update(['is_active' => false]);
+        $admin = User::factory()->create(['user_type' => User::TYPE_ADMIN]);
 
-        $body = $this->current();
+        $body = $this->current($admin);
         $this->assertFalse($body['is_frozen']);
         $this->assertFalse($body['is_unfrozen'], 'nunca congelou nao e o mesmo que revelado');
     }
@@ -90,12 +98,13 @@ class CurrentContestStateTest extends TestCase
     public function test_the_finalized_state_is_visible(): void
     {
         $contest = Contest::factory()->finished()->create(['is_public' => true, 'unfrozen_at' => now()]);
+        $team = User::factory()->create(['user_type' => User::TYPE_TEAM, 'contest_id' => $contest->id]);
 
-        $this->assertFalse($this->current()['is_finalized']);
+        $this->assertFalse($this->current($team)['is_finalized']);
 
         app(ContestFinalizer::class)->finalize($contest, null);
 
-        $body = $this->current();
+        $body = $this->current($team);
         $this->assertTrue($body['is_finalized']);
         $this->assertNotNull($body['finalized_at']);
     }
@@ -108,7 +117,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_end_time_reflects_an_early_end(): void
     {
-        $contest = Contest::factory()->running(100)->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running(100)->create(['is_public' => true]);
         $antes = $this->current()['end_time'];
 
         app(ContestLifecycle::class)->endEarly($contest->fresh(), null);
@@ -131,7 +140,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_end_time_includes_removed_intervals(): void
     {
-        $contest = Contest::factory()->running(100)->create(['is_public' => true, 'is_public' => true]);
+        $contest = Contest::factory()->running(100)->create(['is_public' => true]);
         $ingenuo = $contest->start_time->copy()->addMinutes($contest->duration);
 
         ContestTimeAdjustment::create([
@@ -158,7 +167,7 @@ class CurrentContestStateTest extends TestCase
      */
     public function test_the_server_clock_travels_with_the_state(): void
     {
-        Contest::factory()->running(10)->create(['is_public' => true, 'is_public' => true]);
+        Contest::factory()->running(10)->create(['is_public' => true]);
 
         $this->assertNotNull($this->current()['server_time']);
     }
@@ -181,10 +190,113 @@ class CurrentContestStateTest extends TestCase
     public function test_with_no_active_competition_the_body_is_an_empty_object(): void
     {
         Contest::factory()->running(10)->create(['is_public' => true, 'is_active' => false]);
+        $admin = User::factory()->create(['user_type' => User::TYPE_ADMIN]);
 
-        $content = trim($this->getJson('/api/contest/current')->assertStatus(200)->getContent());
+        $content = trim($this->actingAs($admin)->getJson('/api/contest/current')->assertStatus(200)->getContent());
 
         $this->assertSame('{}', $content);
         $this->assertNotSame('null', $content, 'se isto mudar, o aviso acima precisa mudar junto');
+    }
+
+    public function test_current_fallback_prefers_running_over_recently_ended(): void
+    {
+        Contest::factory()->create([
+            'name' => 'Encerrada Recente',
+            'is_public' => true,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(70),
+            'duration' => 60,
+        ]);
+        Contest::factory()->create([
+            'name' => 'Em Andamento',
+            'is_public' => true,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(10),
+            'duration' => 120,
+        ]);
+
+        $this->assertSame('Em Andamento', $this->current()['name']);
+    }
+
+    public function test_clocks_endpoint_requires_authentication(): void
+    {
+        $this->getJson('/api/contest/clocks')->assertStatus(401);
+    }
+
+    public function test_clocks_endpoint_enforces_profile_isolation_and_order(): void
+    {
+        $endedRecent = Contest::factory()->create([
+            'name' => 'Encerrada Recente',
+            'is_public' => true,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(70),
+            'duration' => 60,
+        ]);
+        Contest::factory()->create([
+            'name' => 'Encerrada Antiga',
+            'is_public' => true,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(120),
+            'duration' => 60,
+        ]);
+        Contest::factory()->create([
+            'name' => 'Finalizada',
+            'is_public' => true,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(10),
+            'duration' => 120,
+            'finalized_at' => now(),
+        ]);
+        $privateA = Contest::factory()->create([
+            'name' => 'Privada A',
+            'is_public' => false,
+            'is_active' => true,
+            'start_time' => now()->subMinutes(20),
+            'duration' => 60,
+        ]);
+        $privateB = Contest::factory()->create([
+            'name' => 'Privada B',
+            'is_public' => false,
+            'is_active' => true,
+            'start_time' => now()->addMinutes(30),
+            'duration' => 60,
+        ]);
+        $siteB = Site::create(['contest_id' => $privateB->id, 'name' => 'Sede B', 'is_active' => true]);
+
+        // Admin vê todas as 3 válidas na ordem: em andamento, próxima, encerrada recente
+        $admin = User::factory()->create(['user_type' => User::TYPE_ADMIN]);
+        $adminClocks = $this->actingAs($admin)->getJson('/api/contest/clocks')->assertStatus(200)->json();
+        $this->assertSame(['Privada A', 'Privada B', 'Encerrada Recente'], array_column($adminClocks, 'name'));
+
+        // Time da Privada A vê SOMENTE a Privada A (nem pública nem Privada B)
+        $teamA = User::factory()->create(['user_type' => User::TYPE_TEAM, 'contest_id' => $privateA->id]);
+        $teamClocks = $this->actingAs($teamA)->getJson('/api/contest/clocks')->assertStatus(200)->json();
+        $this->assertSame(['Privada A'], array_column($teamClocks, 'name'));
+
+        // Site da Privada B vê pública (Encerrada Recente) + Privada B
+        $siteUser = User::factory()->create(['user_type' => User::TYPE_SITE, 'site_id' => $siteB->id]);
+        $siteClocks = $this->actingAs($siteUser)->getJson('/api/contest/clocks')->assertStatus(200)->json();
+        $this->assertSame(['Privada B', 'Encerrada Recente'], array_column($siteClocks, 'name'));
+
+        // Staff sem contest vê apenas públicas
+        $staff = User::factory()->create(['user_type' => User::TYPE_STAFF]);
+        $staffClocks = $this->actingAs($staff)->getJson('/api/contest/clocks')->assertStatus(200)->json();
+        $this->assertSame([$endedRecent->id], array_column($staffClocks, 'id'));
+    }
+
+    public function test_clocks_endpoint_avoids_n_plus_one_queries(): void
+    {
+        Contest::factory()->count(4)->running(10)->create(['is_public' => true]);
+        $admin = User::factory()->create(['user_type' => User::TYPE_ADMIN]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->actingAs($admin)->getJson('/api/contest/clocks')->assertStatus(200)->assertJsonCount(4);
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertLessThanOrEqual(4, count($queries), 'Não deve haver N+1 por contest');
     }
 }

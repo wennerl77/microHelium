@@ -21,13 +21,6 @@ Route::prefix('api/frontend')->middleware(['auth'])->group(function () {
     Route::patch('/bank-governance/{bank}', [BankGovernanceController::class, 'update'])
         ->name('api.frontend.bank-governance.update');
 
-    // Issue #43 -- publish/withdraw this entry in the practice library
-    // (docs/specs/43-practice.md). Authorized by
-    // ProblemBankPolicy::publishToPractice(), which is admin-only while the
-    // disclosure policy for material from still-active events is open.
-    Route::post('/bank-governance/{bank}/practice', [BankGovernanceController::class, 'practice'])
-        ->name('api.frontend.bank-governance.practice');
-
     // Issue #396 -- docs/specs/396-curriculos-oficiais.md. Os currículos e
     // habilidades para o seletor da tela acima. Só leitura; quem associa
     // habilidade a problema é o PATCH de /bank-governance/{bank}, com a

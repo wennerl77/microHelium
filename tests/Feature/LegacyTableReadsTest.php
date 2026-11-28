@@ -8,7 +8,6 @@ use App\Models\Language;
 use App\Models\Problem;
 use App\Models\Run;
 use App\Models\Site;
-use App\Services\Practice\PracticeContest;
 use Helium\User;
 use Tests\TestCase;
 
@@ -111,7 +110,7 @@ class LegacyTableReadsTest extends TestCase
 
     public function test_the_dashboard_never_describes_the_practice_contest(): void
     {
-        $practice = app(PracticeContest::class)->contest();
+        $practice = Contest::factory()->create(['is_practice' => true]);
         Problem::factory()->count(3)->create(['contest_id' => $practice->id]);
 
         // Issue #43: practice is not an event.

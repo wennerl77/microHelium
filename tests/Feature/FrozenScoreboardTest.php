@@ -274,18 +274,22 @@ class FrozenScoreboardTest extends TestCase
         $this->assertFalse($body['scoreboard'][0]['problems'][0]['is_solved']);
     }
 
-    public function test_the_jury_still_sees_the_live_board(): void
+    public function test_only_admin_sees_the_live_board_during_freeze(): void
     {
         $team = $this->team('Equipe A');
         $this->submit($team, $this->problemA, 270, $this->yes);
 
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($this->createTestUser(['user_type' => 'judge', 'contest_id' => $this->contest->id]));
+        $judgeBody = $this->getJson("/api/contests/{$this->contest->id}/scoreboard")->assertStatus(200)->json();
+        $this->assertTrue($judgeBody['contest']['is_frozen']);
+        $this->assertFalse($judgeBody['scoreboard'][0]['problems'][0]['is_solved']);
 
-        $body = $this->getJson("/api/contests/{$this->contest->id}/scoreboard")->assertStatus(200)->json();
-
-        $this->assertFalse($body['contest']['is_frozen']);
-        $this->assertTrue($body['scoreboard'][0]['problems'][0]['is_solved']);
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($this->createAdminUser());
+        $adminBody = $this->getJson("/api/contests/{$this->contest->id}/scoreboard")->assertStatus(200)->json();
+        $this->assertFalse($adminBody['contest']['is_frozen']);
+        $this->assertTrue($adminBody['scoreboard'][0]['problems'][0]['is_solved']);
     }
 
     /**

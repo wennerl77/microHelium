@@ -49,15 +49,6 @@ Se o relógio mostrar **"Estado indisponível"**, a página não conseguiu falar
 com o servidor. Não presuma nada sobre o tempo restante — recarregue, e se
 persistir, chame o staff.
 
-### Treino
-
-Antes do evento, use `/practice`. É um ambiente separado: os envios de treino
-**nunca** entram no placar da prova e não contam penalidade. É o lugar certo
-para testar se você sabe submeter, se a linguagem que você quer usar está
-disponível e se seu código compila no ambiente do juiz.
-
-`/practice/history` mostra seus envios de treino.
-
 ---
 
 ## 2. Durante a prova
@@ -213,7 +204,6 @@ impressão sai na sede. Há limite de pedidos por hora.
 **Antes:**
 - [ ] Consigo entrar em `/login`?
 - [ ] O relógio na tela aparece e mostra o estado da prova?
-- [ ] Fiz um envio de teste em `/practice` na linguagem que vou usar?
 - [ ] Sei onde ficam `/exercises`, `/submissions`, `/scoreboard`,
       `/clarifications` e `/sos`?
 

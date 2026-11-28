@@ -4,11 +4,10 @@ import { protectDraft } from './draft.js';
  * Issue #224 -- sair de um formulário com código ainda não enviado pede
  * confirmação, e o envio libera a navegação.
  *
- * O editor de treino (`Practice.vue`) já tinha essa proteção. O formulário
- * de envio da PROVA não tinha -- e é nele que a perda dói: durante a
- * competição, uma equipe que cola quarenta linhas e clica em "Voltar ao
- * Problema" para reler o enunciado perde tudo, em silêncio, com o relógio
- * andando.
+ * O formulário de envio da PROVA não tinha essa proteção -- e é nele que a
+ * perda dói: durante a competição, uma equipe que cola quarenta linhas e
+ * clica em "Voltar ao Problema" para reler o enunciado perde tudo, em
+ * silêncio, com o relógio andando.
  *
  * Uma marcação só, `data-draft-field`, e o formulário sai do `closest()`.
  * A primeira versão pedia também um `data-draft-guard` no formulário; uma

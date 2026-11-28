@@ -4,7 +4,7 @@
 
 @section('description', 'Ajuste os dados, limites e regras desta maratona.')
 
-@section('page-actions')<a href="{{ route('backend.configurations') }}" class="button-secondary">← Voltar às configurações</a>@endsection
+@section('page-actions')<a href="{{ route('backend.exercises', ['contest_id' => $contest->id]) }}" class="button-secondary">Problemas desta competição</a><a href="{{ route('backend.configurations') }}" class="button-secondary">← Voltar às configurações</a>@endsection
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
@@ -41,10 +41,16 @@
             <div class="p-6 space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label for="start_time" class="block text-sm font-medium text-foreground mb-2">Data e Hora de Inicio *</label>
-                        <input id="start_time" type="datetime-local" name="start_time" required
-                            class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            value="{{ old('start_time', \Carbon\Carbon::parse($contest->start_time)->format('Y-m-d\TH:i')) }}">
+                        <label for="start_time_date" class="block text-sm font-medium text-foreground mb-2">Data e Hora de Inicio *</label>
+                        @include('partials.datetime-input', [
+                            'name' => 'start_time',
+                            'id' => 'start_time',
+                            'displayId' => 'start_time_date',
+                            'value' => old('start_time', \Carbon\Carbon::parse($contest->start_time)->format('Y-m-d\TH:i')),
+                            'required' => true,
+                            'inputClass' => 'w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent',
+                            'selectClass' => 'px-3 py-3 bg-background border border-border rounded-lg text-foreground tabular-nums focus:ring-2 focus:ring-primary focus:border-transparent',
+                        ])
                     </div>
                     <div>
                         <label for="duration" class="block text-sm font-medium text-foreground mb-2">Duracao (minutos) *</label>
@@ -64,7 +70,7 @@
                         <label for="freeze_time" class="block text-sm font-medium text-foreground mb-2">Congelamento (minutos antes do fim)</label>
                         <input id="freeze_time" type="number" name="freeze_time" min="0"
                             class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            value="{{ old('freeze_time', $contest->freeze_time ?? 60) }}">
+                            value="{{ old('freeze_time', $contest instanceof \App\Models\Contest ? ($contest->getRawOriginal('freeze_time') ?? config('scoreboard.default_freeze_minutes', 60)) : ($contest->freeze_time ?? config('scoreboard.default_freeze_minutes', 60))) }}">
                     </div>
                 </div>
                 <div>

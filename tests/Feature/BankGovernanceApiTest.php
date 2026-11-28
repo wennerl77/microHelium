@@ -72,13 +72,6 @@ class BankGovernanceApiTest extends TestCase
         $this->assertNull($legacyItem['organization_name']);
         $this->assertTrue($legacyItem['capabilities']['can_edit']);
         $this->assertTrue($legacyItem['capabilities']['can_transfer']);
-        // Issue #43 made practice publication real, and admin-only while the
-        // disclosure policy for material from still-active events is open
-        // (ProblemBankPolicy::publishToPractice). Nothing is published yet in
-        // this fixture, so the status is still "unpublished" -- but an admin
-        // can now publish it, where before #43 nobody could.
-        $this->assertTrue($legacyItem['capabilities']['can_publish']);
-        $this->assertSame('unpublished', $legacyItem['practice_status']);
 
         $itemAJson = collect($data['items'])->firstWhere('id', $itemA->id);
         $this->assertSame('Org A', $itemAJson['organization_name']);
@@ -226,7 +219,6 @@ class BankGovernanceApiTest extends TestCase
         $this->assertSame(['admin', 'root', 'superuser'], $item['tags']);
         $this->assertTrue($item['capabilities']['can_edit']);
         $this->assertFalse($item['capabilities']['can_transfer']);
-        $this->assertFalse($item['capabilities']['can_publish']);
     }
 
     public function test_concurrent_edits_second_gets_409_without_silently_overwriting(): void

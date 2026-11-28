@@ -1,0 +1,1 @@
+import{D as e,P as t,W as n}from"./app-BTcfA4x_.js";var r=[`hidden`,`id`],i={__name:`FieldError`,props:{error:Object,name:String},setup(i){return(a,o)=>(t(),e(`p`,{hidden:!i.error?.errors?.[i.name],id:`${i.name}-error`,class:`field-error`},n(i.error?.errors?.[i.name]?.join(` `)),9,r))}};export{i as t};

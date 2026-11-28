@@ -89,9 +89,16 @@
                 <div class="p-6 space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label for="contestStart" class="block text-sm font-medium text-foreground mb-2">Data e hora de início *</label>
-                            <input type="datetime-local" name="start_time" value="{{ old('start_time') }}" id="contestStart" required
-                                class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <label for="contestStart_date" class="block text-sm font-medium text-foreground mb-2">Data e hora de início *</label>
+                            @include('partials.datetime-input', [
+                                'name' => 'start_time',
+                                'id' => 'contestStart',
+                                'displayId' => 'contestStart_date',
+                                'value' => old('start_time'),
+                                'required' => true,
+                                'inputClass' => 'w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent',
+                                'selectClass' => 'px-3 py-3 bg-background border border-border rounded-lg text-foreground tabular-nums focus:ring-2 focus:ring-primary focus:border-transparent',
+                            ])
                         </div>
                         <div>
                             <label for="contestDuration" class="block text-sm font-medium text-foreground mb-2">Duração (minutos) *</label>
@@ -110,7 +117,7 @@
                     </div>
                     <div>
                         <label for="contestFreeze" class="block text-sm font-medium text-foreground mb-2">Congelamento do Placar (minutos antes do fim)</label>
-                        <input type="number" name="freeze_time" id="contestFreeze" required value="{{ old('freeze_time', 60) }}" min="0"
+                        <input type="number" name="freeze_time" id="contestFreeze" required value="{{ old('freeze_time', config('scoreboard.default_freeze_minutes', 60)) }}" min="0"
                             class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent">
                     </div>
                     <div class="p-4 bg-muted/50 rounded-lg flex items-center gap-3">

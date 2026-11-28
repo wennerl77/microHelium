@@ -18,6 +18,10 @@
                 <span class="px-3 py-1.5 text-sm font-medium rounded-lg {{ $run->answer->is_accepted ? 'bg-success-soft text-success ' : 'bg-destructive-soft text-destructive ' }}">
                     {{ $run->answer->name }}
                 </span>
+            @elseif($isFrozen ?? false)
+                <span class="px-3 py-1.5 text-sm font-medium rounded-lg bg-warning-soft text-warning">
+                    {{ __('Placar congelado') }}
+                </span>
             @else
                 <span class="px-3 py-1.5 text-sm font-medium rounded-lg bg-muted text-muted-foreground">
                     {{ $run->status === 'judging' ? __('Julgando…') : __('Aguardando julgamento') }}
@@ -36,7 +40,7 @@
             </div>
             <div>
                 <p class="text-xs text-muted-foreground uppercase">{{ __('Status') }}</p>
-                <p class="text-sm font-medium">{{ ['pending' => __('Na fila'), 'judging' => __('Em avaliação'), 'judged' => __('Avaliada')][$run->status] ?? $run->status }}</p>
+                <p class="text-sm font-medium">{{ ($isFrozen ?? false) ? __('Placar congelado') : (['pending' => __('Na fila'), 'judging' => __('Em avaliação'), 'judged' => __('Avaliada')][$run->status] ?? $run->status) }}</p>
             </div>
             <div>
                 <p class="text-xs text-muted-foreground uppercase">{{ __('Resultado da avaliação') }}</p>

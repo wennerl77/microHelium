@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\ContestLog;
+use App\Models\Site;
 use App\Models\SosCall;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -31,63 +33,131 @@ class SosQueueController extends Controller
         $this->middleware(['auth', 'role:staff,site,admin']);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $contest = $this->resolveContest();
         $user = auth()->user();
+        $canSwitchContest = ! $user->contest_id;
+        $canSwitchSite = ! $user->site_id || $user->isAdmin();
 
-        $calls = $contest
-            ? SosCall::query()
-                ->where('contest_id', $contest->id)
-                // Issue #87's rule, for the same physical reason: a staff
-                // member assigned to a site answers calls from that room,
-                // not from a room three hundred kilometres away. An admin,
-                // and a staff account with no site at all, still see
-                // everything -- that is how StaffController::tasks() already
-                // behaves and splitting the convention here would be worse
-                // than either answer.
-                ->when($user->site_id && ! $user->isAdmin(), fn ($query) => $query->where('site_id', $user->site_id))
-                ->with(['user:user_id,fullname,username', 'site:id,name', 'acknowledgedBy:user_id,fullname,username', 'resolvedBy:user_id,fullname,username'])
-                // Open first, then acknowledged, then resolved: the states
-                // sort alphabetically in the wrong order, so it is spelled
-                // out rather than left to `orderBy('status')`.
-                ->orderByRaw("CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END")
-                ->orderByDesc('id')
-                ->get()
+        $contests = $canSwitchContest
+            ? Contest::query()->competition()->orderByDesc('is_active')->orderByDesc('id')->get(['id', 'name', 'is_active'])
+            : Contest::query()->whereKey($user->contest_id)->get(['id', 'name', 'is_active']);
+
+        $selectedContestId = $canSwitchContest
+            ? ($request->integer('contest_id') ?: null)
+            : $user->contest_id;
+
+        if ($canSwitchContest && $selectedContestId && ! $contests->contains('id', $selectedContestId)) {
+            $selectedContestId = null;
+        }
+
+        $contest = $selectedContestId ? $contests->firstWhere('id', $selectedContestId) : null;
+
+        $sites = $canSwitchSite
+            ? Site::query()
+                ->when($selectedContestId, fn ($query) => $query->where('contest_id', $selectedContestId))
+                ->orderBy('name')
+                ->get(['id', 'name', 'contest_id'])
             : collect();
+
+        $selectedSiteId = $canSwitchSite
+            ? ($request->integer('site_id') ?: null)
+            : $user->site_id;
+
+        $status = (string) $request->query('status', '');
+        if (! in_array($status, ['unresolved', SosCall::STATUS_OPEN, SosCall::STATUS_ACKNOWLEDGED, SosCall::STATUS_RESOLVED], true)) {
+            $status = '';
+        }
+
+        $search = trim((string) $request->query('q', ''));
+
+        $calls = SosCall::query()
+            ->when($selectedContestId, fn ($query) => $query->where('contest_id', $selectedContestId))
+            ->when($selectedSiteId, fn ($query) => $query->where('site_id', $selectedSiteId))
+            ->when($status === 'unresolved', fn ($query) => $query->unresolved())
+            ->when(in_array($status, [SosCall::STATUS_OPEN, SosCall::STATUS_ACKNOWLEDGED, SosCall::STATUS_RESOLVED], true), fn ($query) => $query->where('status', $status))
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('note', 'like', $like)
+                        ->orWhereHas('user', fn ($u) => $u
+                            ->where('fullname', 'like', $like)
+                            ->orWhere('username', 'like', $like)
+                            ->orWhere('description', 'like', $like))
+                        ->orWhereHas('site', fn ($s) => $s->where('name', 'like', $like))
+                        ->orWhereHas('contest', fn ($c) => $c->where('name', 'like', $like));
+                });
+            })
+            ->with([
+                'contest:id,name',
+                'site:id,name',
+                'user:user_id,fullname,username,description',
+                'acknowledgedBy:user_id,fullname,username',
+                'resolvedBy:user_id,fullname,username',
+            ])
+            // Open first, then acknowledged, then resolved: the states
+            // sort alphabetically in the wrong order, so it is spelled
+            // out rather than left to `orderBy('status')`.
+            ->orderByRaw("CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END")
+            ->orderByDesc('id')
+            ->get();
 
         return view('staff.sos', [
             'contest' => $contest,
+            'contests' => $contests,
+            'sites' => $sites,
+            'canSwitchContest' => $canSwitchContest,
+            'canSwitchSite' => $canSwitchSite,
             'calls' => $calls,
             'openCount' => $calls->where('status', SosCall::STATUS_OPEN)->count(),
+            'filters' => [
+                'contest_id' => $selectedContestId ? (string) $selectedContestId : '',
+                'site_id' => $selectedSiteId ? (string) $selectedSiteId : '',
+                'status' => $status,
+                'q' => $search,
+            ],
         ]);
     }
 
-    public function acknowledge(SosCall $sosCall): RedirectResponse
+    public function acknowledge(Request $request, SosCall $sosCall): RedirectResponse
     {
         $this->authorizeCallAccess($sosCall);
 
         if (! $sosCall->acknowledge(auth()->user())) {
-            return redirect()->route('staff.sos')
+            return redirect()->route('staff.sos', $this->filterParams($request))
                 ->with('error', 'Esse chamado ja foi atendido ou resolvido.');
         }
 
         $this->log($sosCall, 'acknowledged');
 
-        return redirect()->route('staff.sos')->with('success', 'Chamado marcado como em atendimento.');
+        return redirect()->route('staff.sos', $this->filterParams($request))
+            ->with('success', 'Chamado marcado como em atendimento.');
     }
 
-    public function resolve(SosCall $sosCall): RedirectResponse
+    public function resolve(Request $request, SosCall $sosCall): RedirectResponse
     {
         $this->authorizeCallAccess($sosCall);
 
         if (! $sosCall->resolve(auth()->user())) {
-            return redirect()->route('staff.sos')->with('error', 'Esse chamado ja foi resolvido.');
+            return redirect()->route('staff.sos', $this->filterParams($request))
+                ->with('error', 'Esse chamado ja foi resolvido.');
         }
 
         $this->log($sosCall, 'resolved');
 
-        return redirect()->route('staff.sos')->with('success', 'Chamado resolvido.');
+        return redirect()->route('staff.sos', $this->filterParams($request))
+            ->with('success', 'Chamado resolvido.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function filterParams(Request $request): array
+    {
+        return array_filter(
+            $request->only(['contest_id', 'site_id', 'status', 'q']),
+            fn ($value) => is_string($value) && $value !== ''
+        );
     }
 
     private function log(SosCall $call, string $what): void
@@ -102,18 +172,6 @@ class SosQueueController extends Controller
             userId: $staff->user_id,
             context: ['sos_call_id' => $call->id, 'status' => $call->status],
         );
-    }
-
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user->contest_id) {
-            return Contest::find($user->contest_id);
-        }
-
-        // Issue #43: practice has no staff room.
-        return Contest::query()->competition()->where('is_active', true)->first();
     }
 
     /**

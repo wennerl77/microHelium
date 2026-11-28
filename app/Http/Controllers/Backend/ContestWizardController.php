@@ -3,6 +3,11 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\Language;
+use App\Models\PolygonExercise;
+use App\Models\Problem;
+use App\Models\ProblemBank;
+use App\Services\Polygon\LanguageLimitDerivationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -86,7 +91,13 @@ class ContestWizardController extends Controller
      */
     public static function provisionContestScaffolding(int $contestId, array $selectedLanguages): void
     {
-        DB::table('sites')->insert(['contest_id' => $contestId, 'name' => 'Main Site', 'is_active' => true, 'permit_logins' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $site = \App\Models\Site::create([
+            'contest_id' => $contestId,
+            'name' => 'Main Site',
+            'is_active' => true,
+            'permit_logins' => true,
+        ]);
+        \App\Models\Lab::ensureDefaultsForSite($site);
 
         if (empty($selectedLanguages)) {
             $selectedLanguages = \App\Models\Language::DEFAULT_CONTEST_LANGUAGES;
@@ -145,13 +156,25 @@ class ContestWizardController extends Controller
             $existingCount = DB::table('problems')->where('contest_id', $contestId)->lockForUpdate()->count();
             $existingBasenames = DB::table('problems')->where('contest_id', $contestId)->pluck('basename');
 
-            $problemBank = DB::table('problem_bank')->whereIn('id', $problemBankIds)->where('is_active', true)->get();
+            $problemBank = ProblemBank::with('statement')
+                ->whereIn('id', $problemBankIds)
+                ->where('is_active', true)
+                ->get();
             if ($preserveOrder) {
                 $order = array_flip(array_values($problemBankIds));
                 $problemBank = $problemBank->sortBy(fn ($p) => $order[$p->id] ?? PHP_INT_MAX)->values();
             }
             $letters = range('A', 'Z');
             $colors = [['name' => 'Vermelho', 'hex' => '#EF4444'], ['name' => 'Azul', 'hex' => '#3B82F6'], ['name' => 'Verde', 'hex' => '#22C55E'], ['name' => 'Amarelo', 'hex' => '#EAB308'], ['name' => 'Roxo', 'hex' => '#A855F7'], ['name' => 'Rosa', 'hex' => '#EC4899'], ['name' => 'Laranja', 'hex' => '#F97316'], ['name' => 'Ciano', 'hex' => '#06B6D4'], ['name' => 'Indigo', 'hex' => '#6366F1'], ['name' => 'Teal', 'hex' => '#14B8A6']];
+
+            $limitDerivationService = app(LanguageLimitDerivationService::class);
+            $contestLanguages = Language::where('contest_id', $contestId)
+                ->where('is_active', true)
+                ->get();
+
+            $polygonColors = PolygonExercise::whereIn('short_name', $problemBank->pluck('code')->all())
+                ->get(['short_name', 'color_name', 'color_hex'])
+                ->keyBy('short_name');
 
             $added = 0;
             $sortOrder = $existingCount;
@@ -169,16 +192,28 @@ class ContestWizardController extends Controller
                     continue;
                 }
 
+                $clonedStatement = $problem->statement
+                    ? $problem->statement->duplicate(auth()->id())
+                    : null;
+
+                $description = $clonedStatement
+                    ? (filled($problem->description) ? (string) $problem->description : $clonedStatement->plainSummary())
+                    : ($problem->description . "\n\n## Entrada\n" . $problem->input_description . "\n\n## Saida\n" . $problem->output_description);
+
+                $polyColor = $polygonColors->get($problem->code);
+                $defaultColor = $colors[$sortOrder % count($colors)];
+
                 $problemId = DB::table('problems')->insertGetId([
                     'contest_id' => $contestId,
+                    'statement_id' => $clonedStatement?->id,
                     'short_name' => $letters[$sortOrder] ?? chr(65 + $sortOrder),
                     'name' => $problem->name,
                     'basename' => $basename,
-                    'description' => $problem->description . "\n\n## Entrada\n" . $problem->input_description . "\n\n## Saida\n" . $problem->output_description,
+                    'description' => $description,
                     'time_limit' => $problem->time_limit,
                     'memory_limit' => $problem->memory_limit,
-                    'color_name' => $colors[$sortOrder % count($colors)]['name'],
-                    'color_hex' => $colors[$sortOrder % count($colors)]['hex'],
+                    'color_name' => $polyColor?->color_name ?: $defaultColor['name'],
+                    'color_hex' => $polyColor?->color_hex ?: $defaultColor['hex'],
                     'auto_judge' => true,
                     'is_fake' => false,
                     'sort_order' => $sortOrder,
@@ -261,6 +296,18 @@ class ContestWizardController extends Controller
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
+                }
+
+                if ($contestLanguages->isNotEmpty()) {
+                    $problemModel = Problem::find($problemId);
+                    if ($problemModel !== null) {
+                        $derivedLimits = $limitDerivationService->deriveLimits(
+                            $problemModel->time_limit ?? 1,
+                            $problemModel->memory_limit ?? 256,
+                            $contestLanguages
+                        );
+                        $limitDerivationService->applyLimitsToProblem($problemModel, $derivedLimits);
+                    }
                 }
 
                 $added++;

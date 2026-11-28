@@ -1,5 +1,7 @@
 # Issue #397 — a interface passa a ser traduzível, começando pelo competidor
 
+> **Nota (2026-11-25):** O suporte ao idioma espanhol (`es`), os catálogos `es.json`/`frontend/es.json`/`resources/lang/es/`, o seletor (`partials/locale-switcher`), a rota `POST /locale` e o middleware `SetLocale` foram removidos; a interface atende somente `pt_BR`, mantendo a infraestrutura de i18n (`__()`, `t()`, `InterfaceLocale`, `i18n-catalog`).
+
 **Status:** primeiro passo. A issue inteira (51 componentes, 101 templates) não
 cabe num PR; este entrega a **infraestrutura**, **corrige o padrão** e migra
 **uma área de ponta a ponta** — o fluxo do competidor — em `pt_BR` e `es`, com

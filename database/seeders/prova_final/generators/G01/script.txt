@@ -1,0 +1,102 @@
+gen all_max 1 1 > $
+gen all_max 200000 1 > $
+gen all_max 200000 200000 > $
+gen all_max 200000 100000 > $
+gen alternating_bs 200000 75000 > $
+gen alternating_bs 200000 133333 > $
+gen dominant 200000 50 > $
+gen all_one 200000 3 > $
+gen random 200000 1000 > $
+gen random 2 1 3 > $
+gen dominant 2 1 3 > $
+gen random 2 2 3 > $
+gen dominant 2 2 3 > $
+gen random 5 1 6 > $
+gen dominant 5 1 6 > $
+gen random 5 2 6 > $
+gen dominant 5 2 6 > $
+gen random 5 5 6 > $
+gen dominant 5 5 6 > $
+gen random 10 1 11 > $
+gen dominant 10 1 11 > $
+gen random 10 5 11 > $
+gen dominant 10 5 11 > $
+gen random 10 10 11 > $
+gen dominant 10 10 11 > $
+gen random 50 1 17 > $
+gen dominant 50 1 13 > $
+gen random 50 25 17 > $
+gen dominant 50 25 13 > $
+gen random 50 50 17 > $
+gen dominant 50 50 13 > $
+gen random 100 1 16 > $
+gen dominant 100 1 6 > $
+gen random 100 50 16 > $
+gen dominant 100 50 6 > $
+gen random 100 100 16 > $
+gen dominant 100 100 6 > $
+gen random 1000 1 15 > $
+gen dominant 1000 1 13 > $
+gen random 1000 500 15 > $
+gen dominant 1000 500 13 > $
+gen random 1000 1000 15 > $
+gen dominant 1000 1000 13 > $
+gen random 10000 1 5 > $
+gen dominant 10000 1 7 > $
+gen random 10000 5000 5 > $
+gen dominant 10000 5000 7 > $
+gen random 10000 10000 5 > $
+gen dominant 10000 10000 7 > $
+gen random 50000 1 4 > $
+gen dominant 50000 1 12 > $
+gen random 50000 25000 4 > $
+gen dominant 50000 25000 12 > $
+gen random 50000 50000 4 > $
+gen dominant 50000 50000 12 > $
+gen random 100000 1 7 > $
+gen dominant 100000 1 4 > $
+gen random 100000 50000 7 > $
+gen dominant 100000 50000 4 > $
+gen random 100000 100000 7 > $
+gen dominant 100000 100000 4 > $
+gen random 199999 1 12 > $
+gen dominant 199999 1 6 > $
+gen random 199999 99999 12 > $
+gen dominant 199999 99999 6 > $
+gen random 199999 199999 12 > $
+gen dominant 199999 199999 6 > $
+gen random 134033 4892 67 > $
+gen random 136032 4965 68 > $
+gen alternating_bs 138031 5038 69 > $
+gen random 140030 5111 70 > $
+gen random 142029 5184 71 > $
+gen alternating_bs 144028 5257 72 > $
+gen random 146027 5330 73 > $
+gen random 148026 5403 74 > $
+gen alternating_bs 150025 5476 75 > $
+gen random 152024 5549 76 > $
+gen random 154023 5622 77 > $
+gen alternating_bs 156022 5695 78 > $
+gen random 158021 5768 79 > $
+gen random 160020 5841 80 > $
+gen alternating_bs 162019 5914 81 > $
+gen random 164018 5987 82 > $
+gen random 166017 6060 83 > $
+gen alternating_bs 168016 6133 84 > $
+gen random 170015 6206 85 > $
+gen random 172014 6279 86 > $
+gen alternating_bs 174013 6352 87 > $
+gen random 176012 6425 88 > $
+gen random 178011 6498 89 > $
+gen alternating_bs 180010 6571 90 > $
+gen random 182009 6644 91 > $
+gen random 184008 6717 92 > $
+gen alternating_bs 186007 6790 93 > $
+gen random 188006 6863 94 > $
+gen random 190005 6936 95 > $
+gen alternating_bs 192004 7009 96 > $
+gen random 194003 7082 97 > $
+gen random 196002 7155 98 > $
+gen alternating_bs 198001 7228 99 > $
+gen random 100 1 100 > $
+gen random 2099 1077 101 > $

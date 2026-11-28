@@ -11,7 +11,10 @@
         'PE' => ['warning', __('Erro de apresentação'), '!'],
         'CS' => ['info', __('Consulte a organização'), 'i'],
     ];
-    $verdict = $verdictMap[$verdictCode] ?? ['neutral', $verdictCode && $verdictCode !== 'PENDING' ? $verdictCode : (($status ?? '') === 'judging' ? __('Em avaliação') : __('Na fila')), '·'];
+    $fallbackVerdict = ($frozen ?? false)
+        ? ['warning', __('Placar congelado'), '?']
+        : ['neutral', ($status ?? '') === 'judging' ? __('Em avaliação') : __('Na fila'), '·'];
+    $verdict = $verdictMap[$verdictCode] ?? ($verdictCode && $verdictCode !== 'PENDING' ? ['neutral', $verdictCode, '·'] : $fallbackVerdict);
     $verdictStyles = ['success' => 'bg-success-soft text-success', 'destructive' => 'bg-destructive-soft text-destructive', 'warning' => 'bg-warning-soft text-warning', 'info' => 'bg-info-soft text-info', 'neutral' => 'bg-muted text-muted-foreground'];
 @endphp
 {{-- Issue #394: the compact badge shows the short code ("AC") and used to

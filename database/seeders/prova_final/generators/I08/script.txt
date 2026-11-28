@@ -1,0 +1,102 @@
+gen all_same 1 1 > $
+gen all_same 1 1000000000 > $
+gen all_same 2 77 > $
+gen all_distinct 2 1 > $
+gen all_same 200000 42 > $
+gen all_distinct 200000 2 > $
+gen sorted_asc 200000 3 > $
+gen sorted_desc 200000 4 > $
+gen exact_pairs 200000 5 > $
+gen triples 200000 6 > $
+gen small_domain 200000 100 7 > $
+gen small_domain 200000 1000 8 > $
+gen small_domain 200000 10000 9 > $
+gen small_domain 200000 50000 10 > $
+gen random 200000 11 > $
+gen all_same 3 1234567 > $
+gen all_distinct 3 1 > $
+gen exact_pairs 3 1 > $
+gen triples 3 1 > $
+gen small_domain 3 1000 > $
+gen random 3 1 > $
+gen all_same 10 1234567 > $
+gen all_distinct 10 1 > $
+gen exact_pairs 10 1 > $
+gen triples 10 1 > $
+gen small_domain 10 1000 > $
+gen random 10 1 > $
+gen all_same 50 1234567 > $
+gen all_distinct 50 1 > $
+gen exact_pairs 50 1 > $
+gen triples 50 1 > $
+gen small_domain 50 1000 > $
+gen random 50 1 > $
+gen all_same 100 1234567 > $
+gen all_distinct 100 1 > $
+gen exact_pairs 100 1 > $
+gen triples 100 1 > $
+gen small_domain 100 1000 > $
+gen random 100 1 > $
+gen all_same 500 1234567 > $
+gen all_distinct 500 1 > $
+gen exact_pairs 500 1 > $
+gen triples 500 1 > $
+gen small_domain 500 1000 > $
+gen random 500 1 > $
+gen all_same 1000 1234567 > $
+gen all_distinct 1000 1 > $
+gen exact_pairs 1000 1 > $
+gen triples 1000 1 > $
+gen small_domain 1000 1000 > $
+gen random 1000 1 > $
+gen all_same 5000 1234567 > $
+gen all_distinct 5000 1 > $
+gen exact_pairs 5000 1 > $
+gen triples 5000 1 > $
+gen small_domain 5000 1000 > $
+gen random 5000 1 > $
+gen all_same 20000 1234567 > $
+gen all_distinct 20000 1 > $
+gen exact_pairs 20000 1 > $
+gen triples 20000 1 > $
+gen small_domain 20000 1000 > $
+gen random 20000 1 > $
+gen all_same 50000 1234567 > $
+gen all_distinct 50000 1 > $
+gen exact_pairs 50000 1 > $
+gen triples 50000 1 > $
+gen small_domain 50000 1000 > $
+gen random 50000 1 > $
+gen all_same 100000 1234567 > $
+gen all_distinct 100000 1 > $
+gen exact_pairs 100000 1 > $
+gen triples 100000 1 > $
+gen small_domain 100000 1000 > $
+gen random 100000 1 > $
+gen all_same 199999 1234567 > $
+gen all_distinct 199999 1 > $
+gen exact_pairs 199999 1 > $
+gen triples 199999 1 > $
+gen small_domain 199999 1000 > $
+gen random 199999 1 > $
+gen small_domain 171757 500 81 > $
+gen small_domain 173754 5000 82 > $
+gen small_domain 175751 25000 83 > $
+gen small_domain 177748 50 84 > $
+gen small_domain 179745 500 85 > $
+gen small_domain 181742 5000 86 > $
+gen small_domain 183739 25000 87 > $
+gen small_domain 185736 50 88 > $
+gen small_domain 187733 500 89 > $
+gen small_domain 189730 5000 90 > $
+gen small_domain 191727 25000 91 > $
+gen small_domain 193724 50 92 > $
+gen small_domain 195721 500 93 > $
+gen small_domain 197718 5000 94 > $
+gen small_domain 199715 25000 95 > $
+gen small_domain 11712 50 96 > $
+gen small_domain 13709 500 97 > $
+gen small_domain 15706 5000 98 > $
+gen small_domain 17703 25000 99 > $
+gen small_domain 19700 50 100 > $
+gen small_domain 21697 500 101 > $

@@ -95,4 +95,56 @@ class StaffControllerTest extends TestCase
         $response->assertStatus(403);
         $this->assertDatabaseHas('tasks', ['id' => $otherTask->id, 'status' => 'pending']);
     }
+
+    public function test_admin_without_contest_sees_tasks_from_all_contests_and_can_filter()
+    {
+        $admin = $this->createAdminUser(['contest_id' => null, 'site_id' => null]);
+
+        $contestA = Contest::factory()->create(['name' => 'Prova A', 'is_active' => true, 'start_time' => now()->subHour()]);
+        $siteA = Site::factory()->create(['contest_id' => $contestA->id, 'name' => 'Sede A']);
+        $teamA = $this->createTestUser(['user_type' => 'team', 'contest_id' => $contestA->id, 'site_id' => $siteA->id, 'fullname' => 'Time A', 'description' => 'Escola Alfa']);
+
+        $contestB = Contest::factory()->create(['name' => 'Prova B', 'is_active' => true, 'start_time' => now()->subHour()]);
+        $siteB = Site::factory()->create(['contest_id' => $contestB->id, 'name' => 'Sede B']);
+        $teamB = $this->createTestUser(['user_type' => 'team', 'contest_id' => $contestB->id, 'site_id' => $siteB->id, 'fullname' => 'Time B', 'description' => 'Escola Beta']);
+
+        Task::create([
+            'contest_id' => $contestA->id,
+            'site_id' => $siteA->id,
+            'user_id' => $teamA->user_id,
+            'task_number' => 1,
+            'description' => 'Balao problema A',
+            'contest_time' => 10,
+            'status' => 'pending',
+        ]);
+
+        Task::create([
+            'contest_id' => $contestB->id,
+            'site_id' => $siteB->id,
+            'user_id' => $teamB->user_id,
+            'task_number' => 2,
+            'description' => 'Impressao codigo B',
+            'contest_time' => 20,
+            'status' => 'done',
+        ]);
+
+        $this->actingAs($admin)->get('/staff/tasks')
+            ->assertOk()
+            ->assertSeeText('Prova A')
+            ->assertSeeText('Escola Alfa')
+            ->assertSeeText('Balao problema A')
+            ->assertSeeText('Prova B')
+            ->assertSeeText('Escola Beta')
+            ->assertSeeText('Impressao codigo B');
+
+        $this->actingAs($admin)->get('/staff/tasks?contest_id='.$contestB->id)
+            ->assertOk()
+            ->assertSeeText('Impressao codigo B')
+            ->assertDontSeeText('Balao problema A');
+
+        $this->actingAs($admin)->get('/staff/tasks?status=pending')
+            ->assertOk()
+            ->assertSeeText('Balao problema A')
+            ->assertDontSeeText('Impressao codigo B');
+    }
 }

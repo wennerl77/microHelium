@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contest;
+use App\Models\Lab;
 use App\Models\Organization;
 use App\Models\Site;
 use App\Services\AccountAnonymizer;
@@ -221,6 +222,14 @@ class UserController extends Controller
         }
 
         $user->update($attributes);
+
+        if (! $user->isStaff() || ! $user->is_enabled) {
+            Lab::where('staff_id', $user->user_id)->update(['staff_id' => null]);
+        } elseif ($user->site_id !== null) {
+            Lab::where('staff_id', $user->user_id)
+                ->where('site_id', '!=', $user->site_id)
+                ->update(['staff_id' => null]);
+        }
 
         return redirect()->route('backend.users')->with('success', 'Usuario atualizado com sucesso!');
     }

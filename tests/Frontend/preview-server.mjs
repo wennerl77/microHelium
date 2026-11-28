@@ -22,4 +22,4 @@ http.createServer((req, res) => {
     });
     upstream.on('error', () => { res.writeHead(503); res.end('Inicie o Laravel local na porta 8018.'); });
     req.pipe(upstream);
-}).listen(8020, '127.0.0.1', () => console.log('Prévia local com fixtures: http://127.0.0.1:8020/practice'));
+}).listen(8020, '127.0.0.1', () => console.log('Prévia local com fixtures: http://127.0.0.1:8020/backend/bank-governance'));

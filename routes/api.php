@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\RunController;
 use App\Http\Controllers\Api\ScoreboardController;
 use App\Http\Controllers\Api\TokenController;
 use App\Models\Contest;
+use App\Services\ContestClock;
+use App\Support\ContestClockPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -91,30 +93,32 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('contests', ContestController::class)->only(['index', 'show']);
     Route::get('/contests/{contest}/status', [ContestController::class, 'status']);
 
-    // whereNumber, because /clarifications/pending (the judge queue, in the
-    // staff group below) would otherwise be swallowed by show()'s
-    // {clarification} placeholder and answered with a 404 -- the two used to
-    // be declared in one block where source order alone kept them apart, and
-    // splitting the group by audience took that guarantee away.
-    Route::apiResource('clarifications', ClarificationController::class)
-        ->only(['index', 'store', 'show'])
-        ->whereNumber('clarification');
+    Route::middleware('contest.running')->group(function () {
+        // whereNumber, because /clarifications/pending (the judge queue, in the
+        // staff group below) would otherwise be swallowed by show()'s
+        // {clarification} placeholder and answered with a 404 -- the two used to
+        // be declared in one block where source order alone kept them apart, and
+        // splitting the group by audience took that guarantee away.
+        Route::apiResource('clarifications', ClarificationController::class)
+            ->only(['index', 'store', 'show'])
+            ->whereNumber('clarification');
 
-    Route::apiResource('problems', ProblemController::class)->only(['index', 'show']);
-    // The rendered statement, not the package: description/ only, never
-    // input/ or output/. This is the file the team is meant to read.
-    Route::get('/problems/{problem}/download', [ProblemController::class, 'download']);
+        Route::apiResource('problems', ProblemController::class)->only(['index', 'show']);
+        // The rendered statement, not the package: description/ only, never
+        // input/ or output/. This is the file the team is meant to read.
+        Route::get('/problems/{problem}/download', [ProblemController::class, 'download']);
 
-    // `only` here is not a narrowing of what was reachable before: the
-    // controller never defined update()/destroy(), so apiResource was
-    // publishing two routes whose only possible outcome was a 500. Runs are
-    // an append-only record of the contest anyway -- a wrong verdict is
-    // fixed by rejudging, not by editing or deleting the submission.
-    Route::apiResource('runs', RunController::class)->only(['index', 'store', 'show']);
-    Route::get('/runs/{run}/source', [RunController::class, 'downloadSource']);
+        // `only` here is not a narrowing of what was reachable before: the
+        // controller never defined update()/destroy(), so apiResource was
+        // publishing two routes whose only possible outcome was a 500. Runs are
+        // an append-only record of the contest anyway -- a wrong verdict is
+        // fixed by rejudging, not by editing or deleting the submission.
+        Route::apiResource('runs', RunController::class)->only(['index', 'store', 'show']);
+        Route::get('/runs/{run}/source', [RunController::class, 'downloadSource']);
 
-    Route::get('/contests/{contest}/scoreboard', [ScoreboardController::class, 'index']);
-    Route::get('/contests/{contest}/my-score', [ScoreboardController::class, 'userScore']);
+        Route::get('/contests/{contest}/scoreboard', [ScoreboardController::class, 'index']);
+        Route::get('/contests/{contest}/my-score', [ScoreboardController::class, 'userScore']);
+    });
 
     /*
     |----------------------------------------------------------------------
@@ -215,19 +219,19 @@ Route::middleware('auth:sanctum')->group(function () {
         // juiz julga a prova que lhe deram, nao decide quando o resultado
         // vira publico.
         Route::post('/contests/{contest}/unfreeze', [ContestController::class, 'unfreeze']);
+
+        // OpenAPI spec (see docs/api/openapi.yaml -- issue #52)
+        Route::get('/openapi.yaml', function () {
+            return response(file_get_contents(base_path('docs/api/openapi.yaml')), 200, [
+                'Content-Type' => 'application/yaml',
+            ]);
+        });
     });
 });
 
 // Health check
 Route::get('/health', function () {
     return response()->json(['status' => 'ok']);
-});
-
-// OpenAPI spec (see docs/api/openapi.yaml -- issue #52)
-Route::get('/openapi.yaml', function () {
-    return response(file_get_contents(base_path('docs/api/openapi.yaml')), 200, [
-        'Content-Type' => 'application/yaml',
-    ]);
 });
 
 // Current active contest for timer.
@@ -248,7 +252,7 @@ Route::get('/openapi.yaml', function () {
 //    congelou" de "foi revelado", e a cerimonia e exatamente a segunda.
 //  - `is_finalized`: o estado do #202 nao aparecia em lugar nenhum da
 //    superficie que a interface le.
-Route::get('/contest/current', function () {
+Route::get('/contest/current', function (\Illuminate\Http\Request $request) {
     // Issue #254 -- `visibleTo`, e por isso o `web` la embaixo.
     //
     // A rota devolvia nome e cronograma completo do contest ativo para
@@ -259,14 +263,21 @@ Route::get('/contest/current', function () {
     // `auth()->user()` e null mesmo para quem esta logado, e um filtro
     // honesto trataria o competidor como estranho.
     $user = auth()->user();
+    $requestedId = $request->integer('contest_id') ?: null;
     $contest = null;
 
     if ($user?->contest_id) {
         $contest = Contest::query()->competition()->where('is_active', true)->find($user->contest_id);
+    } elseif ($requestedId !== null) {
+        $contest = Contest::query()
+            ->competition()
+            ->where('is_active', true)
+            ->visibleTo($user)
+            ->find($requestedId);
     }
 
     if (! $contest) {
-        $contest = Contest::query()->competition()->where('is_active', true)->visibleTo($user)->first();
+        $contest = ContestClockPayload::orderedActiveFor($user)->first();
     }
 
     if (! $contest) {
@@ -282,34 +293,21 @@ Route::get('/contest/current', function () {
         return response()->json(null);
     }
 
-    return response()->json([
-        'id' => $contest->id,
-        'name' => $contest->name,
-        'start_time' => $contest->start_time?->toIso8601String(),
-        'duration' => $contest->duration,
-        'end_time' => $contest->end_time?->toIso8601String(),
-        'server_time' => now()->toIso8601String(),
-        'freeze_time' => $contest->getRawOriginal('freeze_time') ?? 60,
-        'is_running' => $contest->isRunning(),
-        'is_frozen' => $contest->isFrozen(),
-        'is_ended' => $contest->end_time !== null && now()->gt($contest->end_time),
-        'is_unfrozen' => $contest->isUnfrozen(),
-        'unfrozen_at' => $contest->unfrozen_at?->toIso8601String(),
-        'is_finalized' => $contest->isFinalized(),
-        'finalized_at' => $contest->finalized_at?->toIso8601String(),
-        // O instante do fim vem do servidor porque o cliente nao tem como
-        // calcula-lo: desde o #198 ele inclui os intervalos removidos da
-        // prova, e desde o #225 pode ter sido encurtado por um encerramento
-        // antecipado. start_time + duration nao basta mais.
-        'end_time' => $contest->end_time?->toIso8601String(),
-        // E o relogio do servidor, para a interface medir a propria
-        // defasagem em vez de confiar no relogio da maquina de quem olha.
-        'server_time' => now()->toIso8601String(),
-    ]);
+    return response()->json(ContestClockPayload::forContest($contest));
 })
     // A sessao do navegador, so nesta rota. `routes/api.php` inteiro nao tem
     // `statefulApi()`, e nao e para ter: o resto e superficie de token. Aqui
     // e o contrario -- o consumidor e o <contest-timer> de uma pagina Blade,
     // que chega com cookie e sem token. GET, entao o VerifyCsrfToken do
     // grupo nao entra no caminho.
-    ->middleware('web');
+    ->middleware(['web', 'auth']);
+
+Route::get('/contest/clocks', function () {
+    $now = now();
+    $clock = app(ContestClock::class);
+    $contests = ContestClockPayload::orderedActiveFor(auth()->user(), $now, $clock);
+
+    return response()->json(
+        $contests->map(fn (Contest $contest) => ContestClockPayload::forContest($contest, $now, $clock))->values()
+    );
+})->middleware(['web', 'auth']);

@@ -14,6 +14,8 @@ class Task extends Model
     protected $fillable = [
         'contest_id',
         'site_id',
+        'lab_id',
+        'pc_number',
         'user_id',
         'problem_id',
         'task_number',
@@ -32,6 +34,7 @@ class Task extends Model
 
     protected $casts = [
         'is_system' => 'boolean',
+        'pc_number' => 'integer',
     ];
 
     /** @return BelongsTo<Contest, $this> */
@@ -44,6 +47,12 @@ class Task extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    /** @return BelongsTo<Lab, $this> */
+    public function lab(): BelongsTo
+    {
+        return $this->belongsTo(Lab::class);
     }
 
     /** @return BelongsTo<Problem, $this> */

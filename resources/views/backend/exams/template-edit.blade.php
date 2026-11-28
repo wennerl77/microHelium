@@ -29,7 +29,7 @@
     <div>
         <p class="text-sm font-medium mb-2">Questões (a ordem define as letras A, B, C…)</p>
         <div class="space-y-2">
-            @for($i = 0; $i < max(count($selected), 12); $i++)
+            @for($i = 0; $i < max(count($selected), $template->isLevelAgnostic() ? 3 : 12); $i++)
             <select name="problems[]" class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm">
                 <option value="">—</option>
                 @foreach($bank as $b)

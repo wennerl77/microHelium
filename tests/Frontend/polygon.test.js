@@ -414,3 +414,70 @@ test('PolygonWorkspace: Etapa 5 publica exercício via POST /publish', async () 
     assert.ok(publishCalled, 'POST publish chamado');
     assert.match(document.body.textContent, /Problema publicado com sucesso!/);
 });
+
+test('PolygonWorkspace: editor HTML/CSS, barra de atalhos e live preview com ProblemStatementView', async () => {
+    let savedPayload = null;
+
+    globalThis.fetch = async (url, options = {}) => {
+        if (url === '/api/backend/polygon/10' && (!options.method || options.method === 'GET')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    id: 10,
+                    statement_id: 77,
+                    name: 'Teste HTML',
+                    short_name: 'H',
+                    basename: 'teste-html',
+                    statement_html: '<p>Enunciado inicial</p>',
+                    statement_css: '.problem-statement-html p { color: red; }',
+                    status: 'draft',
+                }),
+            };
+        }
+        if (url === '/api/backend/polygon/10' && options.method === 'PUT') {
+            savedPayload = JSON.parse(options.body);
+            return { ok: true, status: 200, json: async () => ({ data: { status: 'draft', statement_id: 77 } }) };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+    };
+
+    app = createApp(PolygonWorkspace, { exerciseId: '10' });
+    app.mount('#app');
+    await tick();
+    await tick();
+
+    const htmlTextarea = document.querySelector('#statement-html');
+    const cssTextarea = document.querySelector('#statement-css');
+    assert.ok(htmlTextarea, 'Editor HTML presente');
+    assert.ok(cssTextarea, 'Editor CSS presente');
+    assert.equal(htmlTextarea.value, '<p>Enunciado inicial</p>');
+    assert.equal(cssTextarea.value, '.problem-statement-html p { color: red; }');
+
+    const preview = document.querySelector('.problem-statement-html');
+    assert.ok(preview, 'Live preview usando ProblemStatementView presente');
+    assert.match(preview.innerHTML, /Enunciado inicial/);
+
+    // Clica no atalho Negrito e no símbolo ≤
+    const boldBtn = document.querySelector('button[title="Negrito"]');
+    const leqBtn = document.querySelector('button[title="Inserir ≤"]');
+    assert.ok(boldBtn, 'Botão Negrito presente');
+    assert.ok(leqBtn, 'Botão símbolo ≤ presente');
+
+    boldBtn.dispatchEvent(new Event('click', { bubbles: true }));
+    leqBtn.dispatchEvent(new Event('click', { bubbles: true }));
+    await tick();
+
+    assert.match(htmlTextarea.value, /<strong>texto<\/strong>/);
+    assert.match(htmlTextarea.value, /≤/);
+
+    // Salva rascunho e verifica payload html/css
+    const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Salvar Rascunho'));
+    saveBtn.dispatchEvent(new Event('click', { bubbles: true }));
+    await tick();
+    await tick();
+
+    assert.ok(savedPayload, 'PUT enviado ao salvar rascunho');
+    assert.match(savedPayload.html, /<strong>texto<\/strong>/);
+    assert.equal(savedPayload.css, '.problem-statement-html p { color: red; }');
+});

@@ -1,26 +1,29 @@
 <?php
 
+use App\Http\Controllers\Backend\ClarificationController as BackendClarificationController;
 use App\Http\Controllers\Backend\ConfigurationController;
 use App\Http\Controllers\Backend\ContestLogController;
 use App\Http\Controllers\Backend\ContestWizardController;
 use App\Http\Controllers\Backend\ExamScheduleController;
 use App\Http\Controllers\Backend\ExamTemplateController;
-use App\Http\Controllers\Backend\SchoolController;
 use App\Http\Controllers\Backend\LanguageController;
 use App\Http\Controllers\Backend\ProblemBankController;
 use App\Http\Controllers\Backend\ProblemManagementController;
 use App\Http\Controllers\Backend\ProblemPackageImportController;
+use App\Http\Controllers\Backend\SchoolController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Controllers\ClarificationController;
+use App\Http\Controllers\FrontendApi\LabMapController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JudgeController;
-use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PrintRequestController;
+use App\Http\Controllers\ProblemAssetController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RejudgingScreenController;
 use App\Http\Controllers\ScoreboardController;
+use App\Http\Controllers\ScoreboardResolverController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SosController;
 use App\Http\Controllers\SosQueueController;
@@ -32,6 +35,8 @@ use App\Models\ContestLog;
 use App\Models\ProblemBank;
 use App\Services\BocaImporterService;
 use App\Services\ContestLifecycle;
+use App\Services\ExamScheduler;
+use Carbon\Carbon;
 use Helium\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,76 +49,77 @@ use Illuminate\Support\Facades\Schema;
 |--------------------------------------------------------------------------
 */
 
-// Home with statistics
-Route::get('/', [HomeController::class, 'index']);
+// Entry point: authenticated users go to /home, guests go straight to /login
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('home')
+        : redirect()->route('login');
+});
 
-Route::get('/home', [HomeController::class, 'index'])->middleware('auth')->name('home');
+Route::middleware(['auth', 'contest.running'])->group(function () {
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-// Profile (own account, any authenticated role)
-Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
-Route::put('/profile', [ProfileController::class, 'update'])->middleware('auth')->name('profile.update');
-// Issue #395 -- o titular baixa os proprios dados (LGPD art. 18).
-Route::get('/profile/export', [ProfileController::class, 'export'])->middleware('auth')->name('profile.export');
+    // Profile (own account, any authenticated role)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // Issue #395 -- o titular baixa os proprios dados (LGPD art. 18).
+    Route::get('/profile/export', [ProfileController::class, 'export'])->name('profile.export');
 
-// Problems (real BOCA-schema Problem model, scoped to the user's contest)
-Route::get('/exercises', [ProblemController::class, 'index'])->name('exercises');
+    // Problems (real BOCA-schema Problem model, scoped to the user's contest)
+    Route::get('/exercises', [ProblemController::class, 'index'])->name('exercises');
 
-Route::get('/exercise/{problem}', [ProblemController::class, 'show'])->name('exercise.show');
+    Route::get('/exercise/{problem}', [ProblemController::class, 'show'])->name('exercise.show');
 
-// Issue #137: the statement file a BOCA package brings in description/ --
-// imported, stored, and until now never linked from the team's screen, so a
-// problem imported the normal way showed the team "o enunciado ainda nao foi
-// disponibilizado". No auth middleware on purpose: the rule is the contest
-// visibility rule (#135) plus the contest clock, both applied in the
-// controller, so a public contest's archived statements stay readable.
-Route::get('/exercise/{problem}/enunciado', [ProblemController::class, 'statement'])->name('exercise.statement');
+    Route::get('/exercise/{problem}/enunciado', [ProblemController::class, 'statement'])->name('exercise.statement');
 
-// Scoreboard
-Route::get('/scoreboard', [ScoreboardController::class, 'index'])->name('scoreboard');
+    Route::get('/problem-assets/{uuid}', [ProblemAssetController::class, 'show'])->name('problem-assets.show');
 
-// Scoreboard Export (CSV)
-Route::get('/scoreboard/export', [ScoreboardController::class, 'export'])->name('scoreboard.export');
+    // Scoreboard
+    Route::get('/scoreboard', [ScoreboardController::class, 'index'])->name('scoreboard');
 
-// Clarifications
-// Issue #135: a clarification answer is problem information -- "n can be
-// zero", "the input is sorted" -- written by the jury for the teams in the
-// contest. The POST already required auth; the GET did not, so anyone on the
-// internet could read the jury's answers live without an account. Asking
-// required a login, reading did not.
-Route::get('/clarifications', [ClarificationController::class, 'index'])
-    ->middleware('auth')->name('clarifications');
+    // Scoreboard Export (CSV)
+    Route::get('/scoreboard/export', [ScoreboardController::class, 'export'])->name('scoreboard.export');
 
-Route::post('/clarifications', [ClarificationController::class, 'store'])->middleware('auth');
+    // Clarifications
+    // Issue #135: a clarification answer is problem information -- "n can be
+    // zero", "the input is sorted" -- written by the jury for the teams in the
+    // contest. The POST already required auth; the GET did not, so anyone on the
+    // internet could read the jury's answers live without an account. Asking
+    // required a login, reading did not.
+    Route::get('/clarifications', [ClarificationController::class, 'index'])->name('clarifications');
 
-// Submissions
-Route::get('/submissions', [SubmissionController::class, 'index'])->middleware('auth')->name('submissions');
+    Route::post('/clarifications', [ClarificationController::class, 'store']);
 
-Route::get('/submission/{run}', [SubmissionController::class, 'show'])->middleware('auth')->name('submission.show');
-// Issue #268 -- baixar o fonte. E o unico jeito util quando ele e binario:
-// um `.sb3` e um ZIP, e renderiza-lo num `<pre>` despeja centenas de KB de
-// U+FFFD no HTML.
-Route::get('/submission/{run}/source', [SubmissionController::class, 'source'])->middleware('auth')->name('submission.source');
+    // Submissions
+    Route::get('/submissions', [SubmissionController::class, 'index'])->name('submissions');
 
-// Submit solution -- creates a real Run and dispatches it to the auto-judge
-// queue (see App\Http\Controllers\SubmitController). Previously this was a
-// stub that wrote a 'pending' row to the legacy exercise_team table and
-// never actually judged anything.
-Route::get('/submit/{problem}', [SubmitController::class, 'create'])->name('exercise.submit');
+    Route::get('/submission/{run}', [SubmissionController::class, 'show'])->name('submission.show');
+    // Issue #268 -- baixar o fonte. E o unico jeito util quando ele e binario:
+    // um `.sb3` e um ZIP, e renderiza-lo num `<pre>` despeja centenas de KB de
+    // U+FFFD no HTML.
+    Route::get('/submission/{run}/source', [SubmissionController::class, 'source'])->name('submission.source');
 
-Route::post('/submit/{problem}', [SubmitController::class, 'store']);
+    // Submit solution -- creates a real Run and dispatches it to the auto-judge
+    // queue (see App\Http\Controllers\SubmitController). Previously this was a
+    // stub that wrote a 'pending' row to the legacy exercise_team table and
+    // never actually judged anything.
+    Route::get('/submit/{problem}', [SubmitController::class, 'create'])->name('exercise.submit');
 
-// Help page
-Route::get('/ajuda', function () {
-    return view('more-info');
-})->name('ajuda');
+    Route::post('/submit/{problem}', [SubmitController::class, 'store']);
 
-Route::get('/wizard', function () {
-    return view('wizard');
-})->name('wizard');
+    // Help page
+    Route::get('/ajuda', function () {
+        return view('more-info');
+    })->name('ajuda');
 
-// Issue #397 -- o seletor de idioma. Sem `auth`: a tela de entrada tambem
-// oferece o seletor, e quem ainda nao entrou e quem mais precisa ler.
-Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+    Route::get('/wizard', function () {
+        return view('wizard');
+    })->name('wizard');
+});
+
+Route::get('/scoreboard/resolver', [ScoreboardResolverController::class, 'index'])
+    ->middleware(['auth', 'admin'])
+    ->name('scoreboard.resolver');
 
 // Health check
 Route::get('/up', function () {
@@ -123,9 +129,15 @@ Route::get('/up', function () {
 // Auth routes
 Route::get('/login', function () {
     return view('auth.login');
-})->name('login');
+})->middleware('guest')->name('login');
 
 Route::post('/login', function () {
+    request()->validate([
+        'email' => ['required_without:login', 'nullable', 'string', 'max:255'],
+        'login' => ['required_without:email', 'nullable', 'string', 'max:255'],
+        'password' => ['required', 'string', 'max:255'],
+    ]);
+
     $loginInput = trim((string) request()->input('email', request()->input('login')));
     $password = (string) request()->input('password');
 
@@ -145,32 +157,25 @@ Route::post('/login', function () {
         ])->withInput(request()->only('email', 'login'));
     }
 
-    // Se a conta estiver desabilitada, checar se pertence a um contest cujo horário já iniciou
     if (! $candidate->is_enabled) {
         $contest = $candidate->contest;
-        $autoAllowed = $contest && $contest->start_time && now()->gte($contest->start_time);
+        $logContestId = $candidate->contest_id ?? $candidate->site?->contest_id;
 
-        if ($autoAllowed) {
-            $candidate->forceFill(['is_enabled' => true])->save();
-        } else {
-            $logContestId = $candidate->contest_id ?? $candidate->site?->contest_id;
-
-            if ($logContestId !== null) {
-                ContestLog::warning(
-                    (int) $logContestId,
-                    'Login bloqueado: conta desabilitada',
-                    ['user_id' => $candidate->user_id]
-                );
-            }
-
-            $errorMessage = ($contest && $contest->start_time && now()->lt($contest->start_time))
-                ? __('Acesso bloqueado: sua maratona iniciará em :time. Aguarde o início ou a liberação da organização.', ['time' => \Carbon\Carbon::parse($contest->start_time)->format('H:i \d\e d/m/Y')])
-                : __('Esta conta esta desabilitada. Procure a organizacao do evento.');
-
-            return back()->withErrors([
-                'email' => $errorMessage,
-            ])->withInput(request()->only('email', 'login'));
+        if ($logContestId !== null) {
+            ContestLog::warning(
+                (int) $logContestId,
+                'Login bloqueado: conta desabilitada',
+                ['user_id' => $candidate->user_id]
+            );
         }
+
+        $errorMessage = ($contest && $contest->start_time && now()->lt($contest->start_time))
+            ? __('Acesso bloqueado: sua maratona iniciará em :time. Aguarde o início ou a liberação da organização.', ['time' => Carbon::parse($contest->start_time)->format('H:i \d\e d/m/Y')])
+            : __('Esta conta esta desabilitada. Procure a organizacao do evento.');
+
+        return back()->withErrors([
+            'email' => $errorMessage,
+        ])->withInput(request()->only('email', 'login'));
     }
 
     // Issue #50: Site::ip_address
@@ -190,7 +195,7 @@ Route::post('/login', function () {
     request()->session()->regenerate();
 
     return redirect()->intended('/home');
-})->middleware('throttle:5,1');
+})->middleware(['guest', 'throttle:5,1']);
 
 // Issue #275 -- o auto-cadastro deixou de entregar sessao.
 //
@@ -213,18 +218,8 @@ Route::post('/logout', function () {
     request()->session()->invalidate();
     request()->session()->regenerateToken();
 
-    return redirect('/');
+    return redirect()->route('login');
 })->name('logout');
-
-Route::get('/password/reset', function () {
-    return view('auth.passwords.email');
-})->name('password.request');
-
-Route::post('/password/email', function () {
-    // This is a placeholder to make the route exist.
-    // A full implementation would send a password reset link.
-    return back()->with('status', 'Password reset link sent!');
-})->name('password.email');
 
 /*
 |--------------------------------------------------------------------------
@@ -304,9 +299,11 @@ Route::post('/site/clarifications/{clarification}/answer', [SiteController::clas
 // Issue #94 -- a team sends a file to the staff print queue. Team-only and
 // rate limited: a five-hour contest with two hundred teams is a queue
 // anyone could flood.
-Route::get('/print', [PrintRequestController::class, 'create'])->name('print.create');
+Route::get('/print', [PrintRequestController::class, 'create'])
+    ->middleware(['auth', 'contest.running'])
+    ->name('print.create');
 Route::post('/print', [PrintRequestController::class, 'store'])
-    ->middleware('throttle:10,60')
+    ->middleware(['auth', 'contest.running', 'throttle:10,60'])
     ->name('print.store');
 
 // Issue #139 -- BOCA's S.O.S. button (src/team/task.php). Team-only, and
@@ -315,9 +312,11 @@ Route::post('/print', [PrintRequestController::class, 'store'])
 // index in the sos_calls migration), not a cooldown. A cooldown would mean
 // telling a team with a dead machine to wait, which is the one answer this
 // button must never give.
-Route::get('/sos', [SosController::class, 'create'])->name('sos.create');
+Route::get('/sos', [SosController::class, 'create'])
+    ->middleware(['auth', 'contest.running'])
+    ->name('sos.create');
 Route::post('/sos', [SosController::class, 'store'])
-    ->middleware('throttle:20,1')
+    ->middleware(['auth', 'contest.running', 'throttle:20,1'])
     ->name('sos.store');
 
 // Issue #88 -- the contest audit log. Outside the admin-only backend group
@@ -349,6 +348,10 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/polygon/{exerciseId}', function ($exerciseId) {
         return view('backend.polygon.workspace', compact('exerciseId'));
     })->whereNumber('exerciseId')->name('backend.polygon.workspace');
+
+    Route::get('/lab-map/export-pdf', [LabMapController::class, 'exportPdf'])->name('backend.lab-map.export-pdf');
+
+    Route::post('/problem-assets', [ProblemAssetController::class, 'store'])->name('backend.problem-assets.store');
 
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->name('backend.users');
@@ -398,6 +401,10 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/exams', [ExamScheduleController::class, 'index'])->name('backend.exams');
     Route::get('/exams/create', [ExamScheduleController::class, 'create'])->name('backend.exams.create');
     Route::post('/exams', [ExamScheduleController::class, 'store'])->name('backend.exams.store');
+    Route::get('/exams/{contest}', [ExamScheduleController::class, 'show'])->whereNumber('contest')->name('backend.exams.show');
+    Route::post('/exams/{contest}/credentials-pdf', [ExamScheduleController::class, 'credentialsPdf'])->whereNumber('contest')->name('backend.exams.credentials-pdf');
+    Route::post('/exams/{contest}/cancel', [ExamScheduleController::class, 'cancel'])->whereNumber('contest')->name('backend.exams.cancel');
+    Route::delete('/exams/{contest}/teams/{team}', [ExamScheduleController::class, 'removeTeam'])->whereNumber(['contest', 'team'])->name('backend.exams.teams.remove');
 
     Route::get('/schools', [SchoolController::class, 'index'])->name('backend.schools');
     Route::post('/schools', [SchoolController::class, 'store'])->name('backend.schools.store');
@@ -410,33 +417,10 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::delete('/school-team-members/{member}', [SchoolController::class, 'destroyMember'])->name('backend.schools.members.destroy');
 
     // Clarifications Management (Admin)
-    Route::get('/clarifications', function () {
-        $clarifications = DB::table('clarifications')
-            ->leftJoin('users', 'clarifications.user_id', '=', 'users.user_id')
-            ->select('clarifications.*', 'users.fullname as team_name')
-            ->orderBy('clarifications.status', 'asc')
-            ->orderBy('clarifications.created_at', 'desc')
-            ->get()
-            ->map(function ($item) {
-                $item->answered = $item->status === 'answered';
-                $item->problem = $item->problem_id ? 'Problema #'.$item->problem_id : null;
-
-                return $item;
-            });
-
-        return view('backend.clarifications', compact('clarifications'));
-    })->name('backend.clarifications');
-
-    Route::post('/clarifications/{id}/answer', function ($id) {
-        DB::table('clarifications')->where('id', $id)->update([
-            'answer' => request('answer'),
-            'status' => 'answered',
-            'answered_time' => 0,
-            'updated_at' => now(),
-        ]);
-
-        return redirect()->route('backend.clarifications')->with('success', 'Resposta enviada!');
-    });
+    Route::get('/clarifications', [BackendClarificationController::class, 'index'])
+        ->name('backend.clarifications');
+    Route::post('/clarifications/{id}/answer', [BackendClarificationController::class, 'answer'])
+        ->name('backend.clarifications.answer');
 
     // Submissions Management (Admin)
     Route::get('/submissions', function () {
@@ -528,7 +512,7 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
             'description' => $validated['description'],
             'start_time' => $startTime->format('Y-m-d H:i:s'),
             'duration' => $validated['duration'],
-            'freeze_time' => $validated['freeze_time'] ?? 60,
+            'freeze_time' => $validated['freeze_time'] ?? (int) config('scoreboard.default_freeze_minutes', 60),
             'penalty' => $validated['penalty'] ?? 20,
             'max_file_size' => $validated['max_file_size'] ?? 100,
             // Campo em branco vira NULL, e nao string vazia: "" no
@@ -559,6 +543,13 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     })->name('backend.contest.update');
 
     Route::delete('/contest/{id}/delete', function ($id) {
+        $contest = Contest::find($id);
+        if ($contest && $contest->exam_template_id !== null) {
+            app(ExamScheduler::class)->cancel($contest, auth()->id());
+
+            return redirect()->route('backend.configurations')->with('success', 'Prova cancelada com sucesso!');
+        }
+
         // Issue #190 -- nada de `hackathons` aqui: apagar a linha legada
         // dava a impressao de ter apagado a competicao mesmo quando ela
         // nunca teve uma.
@@ -683,9 +674,9 @@ require __DIR__.'/frontend_api_bank_governance.php';
 // qualquer instalacao real.
 require __DIR__.'/frontend_api_organizations.php';
 require __DIR__.'/frontend_api_managed_accounts.php';
-require __DIR__.'/frontend_api_practice.php';
 require __DIR__.'/frontend_api_icpc.php';
 require __DIR__.'/frontend_api_reports.php';
 require __DIR__.'/frontend_api_judgehosts.php';
 require __DIR__.'/frontend_api_judging_health.php';
+require __DIR__.'/frontend_api_labs.php';
 require __DIR__.'/backend_api_polygon.php';

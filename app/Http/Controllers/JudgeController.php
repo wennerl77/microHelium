@@ -9,6 +9,7 @@ use App\Models\ContestLog;
 use App\Models\Problem;
 use App\Models\Run;
 use App\Models\Score;
+use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,69 +28,131 @@ class JudgeController extends Controller
         $this->middleware(['auth', 'role:judge,admin']);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $contest = $this->resolveContest();
         $user = auth()->user();
+        $canSwitchContest = ! $user->contest_id;
+        $canSwitchSite = $user->isAdmin() || ! $user->site_id;
 
-        $pendingRuns = collect();
-        $judgedRuns = collect();
-        $awaitingVerification = collect();
+        $contests = $canSwitchContest
+            ? Contest::query()->competition()->orderByDesc('is_active')->orderByDesc('id')->get(['id', 'name', 'is_active', 'verification_required'])
+            : Contest::query()->whereKey($user->contest_id)->get(['id', 'name', 'is_active', 'verification_required']);
 
-        if ($contest) {
-            $query = Run::where('contest_id', $contest->id)
-                ->with(['problem:id,short_name,name', 'language:id,name', 'user:user_id,fullname,username', 'answer:id,name,short_name,is_accepted', 'site:id,name,max_judge_wait_time', 'verifier:user_id,fullname,username'])
-                ->orderByDesc('created_at');
+        $selectedContestId = $canSwitchContest
+            ? ($request->integer('contest_id') ?: null)
+            : $user->contest_id;
 
-            // A judge stationed at a site only judges their own site's runs
-            // plus whatever other sites were explicitly routed to them
-            // (Backend\SiteController's "judging routes"). No site set on
-            // the judge, or an admin, keeps the original contest-wide view.
-            // $user->site can still resolve to null even with site_id set
-            // (e.g. the site was soft-deleted) -- SiteController::destroy()
-            // clears site_id on delete, but this is defense in depth.
-            if (! $user->isAdmin() && $user->site_id && $user->site) {
-                $query->whereIn('site_id', $user->site->routedJudgingSiteIds());
-            }
-
-            $runs = $query->get();
-
-            // No `$run->is_overdue = ...` here any more. Setting an
-            // attribute the model does not declare, purely so a Blade file
-            // can read it back, is a value that exists only between this
-            // line and that template -- PHPStan flagged it, and the view
-            // can simply ask the model, which is where the rule lives.
-            $pendingRuns = $runs->whereIn('status', ['pending', 'judging']);
-            $judgedRuns = $runs->where('status', 'judged')->take(50);
-
-            // Issue #138: with the gate on, a judged run whose verdict has
-            // not been released is work still outstanding -- the team is
-            // sitting there seeing nothing -- so it gets its own list above
-            // the archive rather than being one unremarkable row inside
-            // "Julgadas Recentemente". With the gate off this stays empty
-            // and the section does not render, so the screen is unchanged
-            // for a contest that did not ask for verification.
-            $awaitingVerification = $contest->verification_required
-                ? $runs->where('status', 'judged')->filter(fn (Run $run) => ! $run->isVerified())->values()
-                : collect();
+        if ($canSwitchContest && $selectedContestId && ! $contests->contains('id', $selectedContestId)) {
+            $selectedContestId = null;
         }
 
-        $answers = $contest
-            ? Answer::where('contest_id', $contest->id)->orderBy('sort_order')->get()
+        $contest = $selectedContestId ? $contests->firstWhere('id', $selectedContestId) : null;
+
+        $sites = $canSwitchSite
+            ? Site::query()
+                ->when($selectedContestId, fn ($query) => $query->where('contest_id', $selectedContestId))
+                ->orderBy('name')
+                ->get(['id', 'name', 'contest_id'])
             : collect();
 
-        // Issue #193 -- os problemas deste contest com a contagem do que
-        // esta represado. Sem o numero, quem pausou esquece de despausar, e
-        // o sintoma disso e uma fila que nao anda sem ninguem saber por que.
+        $selectedSiteId = $canSwitchSite
+            ? ($request->integer('site_id') ?: null)
+            : null;
+
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Run::query()
+            ->when($selectedContestId, fn ($q) => $q->where('contest_id', $selectedContestId))
+            ->when($selectedSiteId, fn ($q) => $q->where('site_id', $selectedSiteId))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%'.$search.'%';
+                $q->where(function ($sub) use ($like, $search) {
+                    if (ctype_digit(ltrim($search, '#'))) {
+                        $sub->orWhere('run_number', (int) ltrim($search, '#'));
+                    }
+                    $sub->orWhereHas('user', fn ($u) => $u
+                        ->where('fullname', 'like', $like)
+                        ->orWhere('username', 'like', $like)
+                        ->orWhere('description', 'like', $like))
+                        ->orWhereHas('problem', fn ($p) => $p
+                            ->where('short_name', 'like', $like)
+                            ->orWhere('name', 'like', $like))
+                        ->orWhereHas('site', fn ($s) => $s->where('name', 'like', $like))
+                        ->orWhereHas('contest', fn ($c) => $c->where('name', 'like', $like));
+                });
+            })
+            ->with([
+                'contest:id,name,verification_required',
+                'problem:id,short_name,name',
+                'language:id,name',
+                'user:user_id,fullname,username,description',
+                'answer:id,name,short_name,is_accepted',
+                'site:id,name,max_judge_wait_time',
+                'verifier:user_id,fullname,username',
+            ])
+            ->orderByDesc('created_at');
+
+        // A judge stationed at a site only judges their own site's runs
+        // plus whatever other sites were explicitly routed to them
+        // (Backend\SiteController's "judging routes"). No site set on
+        // the judge, or an admin, keeps the original contest-wide view.
+        if (! $user->isAdmin() && $user->site_id && $user->site) {
+            $query->whereIn('site_id', $user->site->routedJudgingSiteIds());
+        }
+
+        $runs = $query->get();
+
+        $pendingRuns = $runs->whereIn('status', ['pending', 'judging']);
+        $judgedRuns = $runs->where('status', 'judged')->take(50);
+
+        $hasVerificationRequired = $contest
+            ? (bool) $contest->verification_required
+            : $runs->contains(fn (Run $run) => (bool) $run->contest?->verification_required);
+
+        $awaitingVerification = $runs
+            ->where('status', 'judged')
+            ->filter(fn (Run $run) => (bool) $run->contest?->verification_required && ! $run->isVerified())
+            ->values();
+
+        $answersByContest = Answer::query()
+            ->when($selectedContestId, fn ($q) => $q->where('contest_id', $selectedContestId))
+            ->orderBy('sort_order')
+            ->get()
+            ->groupBy('contest_id');
+
+        $answers = $selectedContestId
+            ? ($answersByContest->get($selectedContestId) ?? collect())
+            : collect();
+
         $problems = $contest
             ? Problem::where('contest_id', $contest->id)
                 ->where('is_fake', false)
                 ->orderBy('sort_order')
-                ->withCount(['runs as waiting_runs_count' => fn ($query) => $query->where('status', 'pending')])
+                ->withCount(['runs as waiting_runs_count' => fn ($q) => $q->where('status', 'pending')])
                 ->get()
             : collect();
 
-        return view('judge.runs', compact('contest', 'pendingRuns', 'judgedRuns', 'awaitingVerification', 'answers', 'problems'));
+        $filters = [
+            'contest_id' => $selectedContestId ? (string) $selectedContestId : '',
+            'site_id' => $selectedSiteId ? (string) $selectedSiteId : '',
+            'q' => $search,
+        ];
+
+        return view('judge.runs', compact(
+            'contest',
+            'contests',
+            'sites',
+            'canSwitchContest',
+            'canSwitchSite',
+            'pendingRuns',
+            'judgedRuns',
+            'awaitingVerification',
+            'hasVerificationRequired',
+            'answers',
+            'answersByContest',
+            'problems',
+            'filters'
+        ));
     }
 
     public function judge(Request $request, Run $run): RedirectResponse
@@ -176,19 +239,6 @@ class JudgeController extends Controller
         $this->markRunUnverified($run);
 
         return redirect()->route('judge.runs')->with('success', "Verificacao da run #{$run->run_number} revogada; o veredito voltou a ficar oculto para a equipe.");
-    }
-
-    private function resolveContest(): ?Contest
-    {
-        $user = auth()->user();
-
-        if ($user->contest_id) {
-            return Contest::find($user->contest_id);
-        }
-
-        // Issue #43: the technical practice contest is never "the active
-        // contest" of an event (docs/specs/43-practice.md).
-        return Contest::query()->competition()->where('is_active', true)->first();
     }
 
     /**

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contest;
+use App\Models\Lab;
+use App\Models\LabAssignment;
 use App\Models\Site;
 use App\Models\SiteJudgingRoute;
 use App\Support\IpAccessList;
@@ -90,6 +92,7 @@ class SiteController extends Controller
             ]);
 
             $this->syncJudgingRoutes($site, $validated['judging_routes'] ?? []);
+            Lab::ensureDefaultsForSite($site);
 
             return $site;
         });
@@ -181,6 +184,8 @@ class SiteController extends Controller
         DB::transaction(function () use ($site) {
             User::where('site_id', $site->id)->update(['site_id' => null]);
             SiteJudgingRoute::where('host_site_id', $site->id)->orWhere('source_site_id', $site->id)->delete();
+            LabAssignment::where('site_id', $site->id)->delete();
+            Lab::where('site_id', $site->id)->delete();
             $site->delete();
         });
 

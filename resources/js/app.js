@@ -1,9 +1,26 @@
+import '@fontsource/montserrat/800.css';
+import '@fontsource/montserrat/900.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/jetbrains-mono/700.css';
+
 import { createApp } from 'vue';
 import { initializeUI } from './ui';
 import { t } from './i18n.js';
 
 // Import components
 import ContestTimer from './components/ContestTimer.vue';
+import PatoStage from './components/PatoStage.vue';
+import SidebarContestClock from './components/SidebarContestClock.vue';
+import StaffBalloonNotifier from './components/StaffBalloonNotifier.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 
 /*
@@ -60,19 +77,50 @@ import ThemeToggle from './components/ThemeToggle.vue';
  */
 const islands = {
     'contest-timer': ContestTimer,
+    'pato-stage': PatoStage,
+    'sidebar-contest-clock': SidebarContestClock,
+    'staff-balloon-notifier': StaffBalloonNotifier,
     'theme-toggle': ThemeToggle,
 };
+
+function parseIslandProps(element) {
+    const props = {};
+    const contestRaw = element.getAttribute('data-contest') ?? element.getAttribute(':contest');
+    if (contestRaw !== null && contestRaw !== '' && contestRaw !== 'null') {
+        try {
+            props.contest = JSON.parse(contestRaw);
+        } catch {
+            // Ignore malformed JSON prop.
+        }
+    }
+
+    const boolAttrs = [
+        ['data-controlled', ':controlled', 'controlled'],
+        ['data-reload-on-transition', ':reload-on-transition', 'reloadOnTransition'],
+        ['data-reload-on-freeze', ':reload-on-freeze', 'reloadOnFreeze'],
+    ];
+
+    for (const [dataAttr, vueAttr, propName] of boolAttrs) {
+        const raw = element.getAttribute(dataAttr) ?? element.getAttribute(vueAttr);
+        if (raw !== null) {
+            props[propName] = raw === '' || raw === 'true' || raw === '1';
+        }
+    }
+
+    return props;
+}
 
 for (const [selector, component] of Object.entries(islands)) {
     for (const element of document.querySelectorAll(selector)) {
         const host = document.createElement('div');
-        host.className = 'vue-island';
+        host.className = ['vue-island', element.className].filter(Boolean).join(' ');
+        const props = parseIslandProps(element);
         element.replaceWith(host);
         // One island failing must never stop the next one, nor the feature
         // page below -- that is precisely how one EvalError blanked the
         // whole application.
         try {
-            createApp(component).mount(host);
+            createApp(component, props).mount(host);
         } catch {
             host.remove();
         }

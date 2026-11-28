@@ -8,7 +8,7 @@
 <div class="space-y-6">
     <!-- Problems List -->
     <div class="bg-card rounded-lg border border-border shadow-sm">
-        <div class="p-6 border-b border-border">
+        <div class="p-6 border-b border-border flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <div class="p-2 bg-primary-soft rounded-lg">
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -28,6 +28,12 @@
                     </p>
                 </div>
             </div>
+            @include('partials.contest-selector', [
+                'contests' => $contests ?? collect(),
+                'contest' => $contest,
+                'action' => route('exercises'),
+                'selectId' => 'exercises-contest-select',
+            ])
         </div>
 
         @if(!empty($notStartedYet))
@@ -43,7 +49,7 @@
                 <span class="font-medium text-foreground">{{ $contest->start_time ? $contest->start_time->format('d/m/Y \à\s H:i') : '' }}</span>.
             </p>
             <div class="pt-2">
-                <contest-timer></contest-timer>
+                <contest-timer :contest='@json($contestClock ?? null)' :controlled="true"></contest-timer>
             </div>
         </div>
         @else
@@ -55,7 +61,6 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider w-16">#</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{{ __('Problema') }}</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider w-32">{{ __('Limites') }}</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider w-24">{{ __('Resolvido') }}</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider w-32">{{ __('Ação') }}</th>
                     </tr>
                 </thead>
@@ -83,24 +88,16 @@
                             <a href="{{ route('exercise.show', $problem) }}" class="font-semibold text-foreground hover:text-primary transition-colors">
                                 {{ $problem->name }}
                             </a>
-                            @if($problem->description)
-                            <p class="text-sm text-muted-foreground mt-1">{{ Str::limit($problem->description, 80) }}</p>
+                            @php
+                                $problemSummary = $problem->statement?->plainSummary(80)
+                                    ?: ($problem->description ? Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags($problem->description)) ?? ''), 80) : '');
+                            @endphp
+                            @if($problemSummary !== '')
+                            <p class="text-sm text-muted-foreground mt-1">{{ $problemSummary }}</p>
                             @endif
                         </td>
                         <td class="px-4 py-4 text-sm text-muted-foreground">
                             {{ $problem->time_limit }}s / {{ $problem->memory_limit }}MB
-                        </td>
-                        <td class="px-4 py-4">
-                            @if($solvedProblemIds->contains($problem->id))
-                                <span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-success-soft text-success rounded">
-                                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                    {{ __('Sim') }}
-                                </span>
-                            @else
-                                <span class="text-muted-foreground">-</span>
-                            @endif
                         </td>
                         <td class="px-4 py-4">
                             <div class="flex items-center gap-2">
@@ -115,7 +112,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-12 text-center">
+                        <td colspan="4" class="px-4 py-12 text-center">
                             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
@@ -123,7 +120,7 @@
                         </td>
                     </tr>
                     @endforelse
-                <tr id="exercises-index-table-empty" hidden><td colspan="5" class="text-center text-muted-foreground">{{ __('Nenhum resultado para estes filtros. Tente outro termo ou limpe a busca.') }}</td></tr>
+                <tr id="exercises-index-table-empty" hidden><td colspan="4" class="text-center text-muted-foreground">{{ __('Nenhum resultado para estes filtros. Tente outro termo ou limpe a busca.') }}</td></tr>
                 </tbody>
             </table>
         </div>

@@ -159,7 +159,7 @@ class ContestClock
 
         return $site !== null
             ? $site->getEffectiveFreezeTime()
-            : (int) ($contest->getAttributes()['freeze_time'] ?? 0);
+            : (int) ($contest->getAttributes()['freeze_time'] ?? config('scoreboard.default_freeze_minutes', 60));
     }
 
     /**
@@ -304,6 +304,53 @@ class ContestClock
     {
         $this->cache = [];
         $this->siteCache = [];
+    }
+
+    /**
+     * Pré-carrega sedes e ajustes de tempo de vários contests em duas consultas
+     * em lote, evitando N+1 ao montar a lista de relógios.
+     *
+     * @param  Collection<int, Contest>  $contests
+     */
+    public function preload(Collection $contests): void
+    {
+        if ($contests->isEmpty()) {
+            return;
+        }
+
+        $contestById = $contests->keyBy('id');
+        $allIds = $contestById->keys()->all();
+
+        $missingSiteIds = array_values(array_diff($allIds, array_keys($this->siteCache)));
+        if ($missingSiteIds !== []) {
+            $sitesByContest = Site::query()
+                ->whereIn('contest_id', $missingSiteIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('contest_id');
+
+            foreach ($missingSiteIds as $id) {
+                $contest = $contestById->get($id);
+                $sites = $sitesByContest->get($id, collect());
+                if ($contest !== null) {
+                    $sites->each(fn (Site $site) => $site->setRelation('contest', $contest));
+                }
+                $this->siteCache[$id] = $sites;
+            }
+        }
+
+        $missingAdjIds = array_values(array_diff($allIds, array_keys($this->cache)));
+        if ($missingAdjIds !== []) {
+            $adjByContest = ContestTimeAdjustment::query()
+                ->whereIn('contest_id', $missingAdjIds)
+                ->orderBy('starts_at')
+                ->get()
+                ->groupBy('contest_id');
+
+            foreach ($missingAdjIds as $id) {
+                $this->cache[$id] = $adjByContest->get($id, collect());
+            }
+        }
     }
 
     /**

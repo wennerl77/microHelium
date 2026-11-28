@@ -34,3 +34,17 @@ for (const [theme, tokens] of Object.entries({ light, dark })) {
         }
     });
 }
+
+test('sidebar-contest uses light theme tokens by default and arena styling only under .dark', () => {
+    const baseBlock = css.match(/(?<!\.dark\s)\.sidebar-contest\s*\{([^}]+)\}/)?.[1];
+    assert.ok(baseBlock, 'Expected base .sidebar-contest rule');
+    assert.doesNotMatch(baseBlock, /color:\s*#fff/i);
+    assert.doesNotMatch(baseBlock, /var\(--arena-bg\)/);
+    assert.match(baseBlock, /background:\s*var\(--color-(?:primary-soft|card)\)/);
+    assert.match(baseBlock, /color:\s*var\(--color-foreground\)/);
+
+    const darkBlock = css.match(/\.dark\s+\.sidebar-contest\s*\{([^}]+)\}/)?.[1];
+    assert.ok(darkBlock, 'Expected .dark .sidebar-contest rule');
+    assert.match(darkBlock, /background:\s*var\(--arena-bg\)/);
+    assert.match(darkBlock, /--color-warning-soft:\s*#3a310b/i);
+});

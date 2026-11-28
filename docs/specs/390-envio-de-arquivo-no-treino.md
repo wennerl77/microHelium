@@ -1,4 +1,6 @@
-# #390 (P2) — Envio de arquivo no Treino Livre, começando por `.sb3`
+# #390 (P2) — Envio de arquivo no Treino Livre, começando por `.sb3` (REMOVIDO)
+
+> **Status: Removido.** O Treino Livre foi removido do produto. O envio de arquivos `.sb3` em competições continua funcionando normalmente.
 
 Parte de [#390](https://github.com/UnitedOpen-Source/microHelium/issues/390)
 (BNCC Computação), proposta **P2**, que resolve a **lacuna 1** daquela issue:

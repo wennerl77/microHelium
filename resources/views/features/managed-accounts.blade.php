@@ -2,7 +2,23 @@
 @section('title', 'Contas gerenciadas')
 @section('description', 'Cadastre participantes e acompanhe as restrições de privacidade.')
 @section('content')
-<a href="/backend/tools" class="button-secondary mb-5">Voltar às ferramentas</a>
+@include('partials.section-tabs', [
+    'ariaLabel' => __('Usuários'),
+    'tabs' => [
+        [
+            'label' => __('Usuários'),
+            'url' => '/backend/users',
+            'active' => false,
+            'visible' => Auth::check() && Auth::user()->isAdmin(),
+        ],
+        [
+            'label' => __('Contas gerenciadas'),
+            'url' => '/backend/managed-accounts',
+            'active' => true,
+            'visible' => Auth::check() && Auth::user()->isAdmin(),
+        ],
+    ],
+])
 <div data-feature-page="managed-accounts" data-mode="library" data-problem-id="{{ request()->route('problemId') }}">
     <p class="feature-message" role="status">Carregando informações…</p>
 </div>

@@ -35,12 +35,22 @@ class ProblemController extends Controller
         $isStaff = $user?->isAdmin() || $user?->isJudge();
 
         $problems = Problem::query()
-            ->whereHas('contest', function ($q) use ($user, $isStaff) {
-                $q->visibleTo($user);
-                if (! $isStaff) {
-                    $q->whereNotNull('start_time')->where('start_time', '<=', now());
+            ->when(
+                $isStaff,
+                fn ($q) => $q->whereHas('contest', fn ($cq) => $cq->visibleTo($user)),
+                function ($q) use ($user) {
+                    $allowedContestIds = Contest::query()
+                        ->visibleTo($user)
+                        ->where('is_active', true)
+                        ->whereNotNull('start_time')
+                        ->where('start_time', '<=', now())
+                        ->get()
+                        ->filter(fn (Contest $contest): bool => $contest->maySeeProblems($user))
+                        ->pluck('id');
+
+                    $q->whereIn('contest_id', $allowedContestIds);
                 }
-            })
+            )
             ->when($contestId, fn ($q) => $q->where('contest_id', $contestId))
             ->where('is_fake', false)
             ->with(['contest:id,name'])

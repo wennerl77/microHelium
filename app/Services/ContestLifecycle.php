@@ -106,7 +106,21 @@ class ContestLifecycle
         // Os envios feitos nesse intervalo continuam valendo -- nada na
         // pontuacao filtra `runs` por `end_time`, e o `contest_time` gravado
         // em cada envio e o que o placar usa.
-        $contest->update(['duration' => (int) floor($elapsed / 60)]);
+        $newDuration = (int) floor($elapsed / 60);
+        $oldDuration = (int) $contest->duration;
+        $oldFreeze = (int) ($contest->getAttributes()['freeze_time'] ?? 0);
+
+        $updates = ['duration' => $newDuration];
+
+        // Se havia congelamento configurado, ajusta `freeze_time` para que o
+        // corte nao retroceda para 0 quando `newDuration <= oldFreeze`, nem
+        // desloque o inicio do congelamento quando a prova ja estava congelada.
+        if ($oldFreeze > 0) {
+            $preFreezeMinutes = max(0, $oldDuration - $oldFreeze);
+            $updates['freeze_time'] = max(1, $newDuration - $preFreezeMinutes);
+        }
+
+        $contest->update($updates);
 
         ContestLog::warning($contest->id, 'Competicao encerrada antes do horario previsto', [
             'event' => 'contest_ended_early',

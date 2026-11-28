@@ -172,7 +172,7 @@ class Client:
         if error.code == 404:
             return detail or f"{method} {path}: não encontrado."
         if error.code == 429:
-            return "Tentativas demais. Espere um minuto e tente de novo."
+            return detail or "Você deve esperar pelo menos um minuto para enviar outra submissão."
 
         return f"{method} {path} falhou ({error.code}): {detail or 'sem detalhe'}"
 

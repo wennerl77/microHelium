@@ -1,0 +1,102 @@
+gen manual 1 1 1 > $
+gen manual 1 1 1000000000000000000 > $
+gen manual 1 1000000000 1000000000000000000 > $
+gen manual 1000000000 1 1000000000000000000 > $
+gen manual 1 999999937 999999936 > $
+gen manual 1000000000 1000000000 1000000000000000000 > $
+gen manual 999999937 999999929 1000000000000000000 > $
+gen manual 999999937 999999929 999999866000004472 > $
+gen manual 999999937 999999929 999999866000004473 > $
+gen manual 1000000000 999999999 1000000000 > $
+gen manual 1000000000 999999999 999999998 > $
+gen manual 2 3 1 > $
+gen manual 10 20 5 > $
+gen manual 1000000000 999999999 1000000000000000000 > $
+gen equal 1 > $
+gen equal 2 > $
+gen equal 3 > $
+gen equal 4 > $
+gen equal 5 > $
+gen equal 6 > $
+gen equal 7 > $
+gen equal 8 > $
+gen equal 9 > $
+gen equal 10 > $
+gen equal 11 > $
+gen equal 12 > $
+gen equal 13 > $
+gen equal 14 > $
+gen equal 15 > $
+gen equal 16 > $
+gen equal 17 > $
+gen divides 3 > $
+gen divides 6 > $
+gen divides 9 > $
+gen divides 12 > $
+gen divides 15 > $
+gen divides 18 > $
+gen divides 21 > $
+gen divides 24 > $
+gen divides 27 > $
+gen divides 30 > $
+gen divides 33 > $
+gen divides 36 > $
+gen divides 39 > $
+gen divides 42 > $
+gen divides 45 > $
+gen divides_gt 5 > $
+gen divides_gt 10 > $
+gen divides_gt 15 > $
+gen divides_gt 20 > $
+gen divides_gt 25 > $
+gen divides_gt 30 > $
+gen divides_gt 35 > $
+gen divides_gt 40 > $
+gen divides_gt 45 > $
+gen divides_gt 50 > $
+gen divides_gt 55 > $
+gen divides_gt 60 > $
+gen divides_gt 65 > $
+gen divides_gt 70 > $
+gen divides_gt 75 > $
+gen coprime_big 7 > $
+gen coprime_big 14 > $
+gen coprime_big 21 > $
+gen coprime_big 28 > $
+gen coprime_big 35 > $
+gen coprime_big 42 > $
+gen coprime_big 49 > $
+gen coprime_big 56 > $
+gen coprime_big 63 > $
+gen coprime_big 70 > $
+gen coprime_big 77 > $
+gen coprime_big 84 > $
+gen coprime_big 91 > $
+gen t_small 11 > $
+gen t_small 22 > $
+gen t_small 33 > $
+gen t_small 44 > $
+gen t_small 55 > $
+gen t_small 66 > $
+gen t_small 77 > $
+gen t_small 88 > $
+gen t_small 99 > $
+gen t_small 110 > $
+gen t_small 121 > $
+gen t_small 132 > $
+gen t_small 143 > $
+gen random 2001 > $
+gen random 2024 > $
+gen random 2047 > $
+gen random 2070 > $
+gen random 2093 > $
+gen random 2116 > $
+gen random 2139 > $
+gen random 2162 > $
+gen random 2185 > $
+gen random 2208 > $
+gen random 2231 > $
+gen random 2254 > $
+gen random 2277 > $
+gen random 2300 > $
+gen random 2323 > $

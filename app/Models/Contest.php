@@ -6,9 +6,11 @@ use App\Services\ContestClock;
 use Helium\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class Contest extends Model
 {
@@ -71,7 +73,7 @@ class Contest extends Model
     protected static function booted(): void
     {
         static::creating(function (self $contest) {
-            $contest->uuid ??= (string) \Illuminate\Support\Str::uuid();
+            $contest->uuid ??= (string) Str::uuid();
         });
     }
 
@@ -127,7 +129,7 @@ class Contest extends Model
     /**
      * Determines whether the given user may see the problems/questions of this contest.
      * Staff (admins/judges) can always view them.
-     * Regular users (students/teams) may only see problems after the contest has started.
+     * Regular users (students/teams) may only see problems while the contest is running for their site.
      */
     public function maySeeProblems(?User $user): bool
     {
@@ -139,7 +141,9 @@ class Contest extends Model
             return true;
         }
 
-        return $this->hasStarted();
+        $siteId = $user?->site_id !== null ? (int) $user->site_id : null;
+
+        return app(ContestClock::class)->isRunningFor($this, $siteId);
     }
 
     /**
@@ -182,16 +186,32 @@ class Contest extends Model
             return [];
         }
 
-        return array_values(array_unique(array_filter([
+        $labContestIds = $user->isStaff()
+            ? Lab::query()
+                ->where('labs.staff_id', $user->user_id)
+                ->join('sites', 'sites.id', '=', 'labs.site_id')
+                ->whereNull('sites.deleted_at')
+                ->pluck('sites.contest_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
+        return array_values(array_unique(array_filter(array_merge([
             (int) $user->contest_id,
             (int) $user->site?->contest_id,
-        ])));
+        ], $labContestIds))));
     }
 
     /** @return HasMany<Site, $this> */
-    public function examTemplate(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function examTemplate(): BelongsTo
     {
         return $this->belongsTo(ExamTemplate::class);
+    }
+
+    /** @return HasMany<ExamParticipation, $this> */
+    public function examParticipations(): HasMany
+    {
+        return $this->hasMany(ExamParticipation::class);
     }
 
     public function sites(): HasMany

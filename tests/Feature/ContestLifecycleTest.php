@@ -13,6 +13,7 @@ use App\Models\Site;
 use App\Services\ContestClock;
 use App\Services\ContestFinalizer;
 use App\Services\ContestLifecycle;
+use App\Services\FrozenScoreboard;
 use Helium\User;
 use Tests\TestCase;
 
@@ -213,6 +214,54 @@ class ContestLifecycleTest extends TestCase
 
         $this->assertFalse($this->contest->fresh()->isFrozen());
         $this->assertTrue($this->publicBoardShowsTheSolve());
+    }
+
+    /**
+     * Encerrar cedo antes do congelamento com duracao menor que `freeze_time`
+     * nao pode puxar o corte para 0 e ocultar envios anteriores.
+     */
+    public function test_ending_early_with_duration_shorter_than_freeze_time_preserves_prior_submissions(): void
+    {
+        $this->contest->update([
+            'start_time' => now()->subMinutes(30),
+            'duration' => 300,
+            'freeze_time' => 60,
+        ]);
+        $this->solveAt(10);
+
+        app(ContestLifecycle::class)->endEarly($this->contest->fresh(), $this->admin);
+        app(ContestClock::class)->forget();
+
+        $ended = $this->contest->fresh();
+
+        $this->assertSame(30, (int) $ended->duration);
+        $this->assertTrue($ended->isFrozen());
+        $this->assertSame(29 * 60, FrozenScoreboard::cutoffSeconds($ended));
+        $this->assertTrue($this->publicBoardShowsTheSolve());
+    }
+
+    /**
+     * Quando a prova ja estava congelada ao chamar `endEarly()`, o corte
+     * permanece exatamente no instante em que o congelamento comecou.
+     */
+    public function test_ending_early_when_already_frozen_keeps_original_cutoff(): void
+    {
+        $this->contest->update([
+            'start_time' => now()->subMinutes(270),
+            'duration' => 300,
+            'freeze_time' => 60,
+        ]);
+        $this->solveAt(250);
+
+        app(ContestLifecycle::class)->endEarly($this->contest->fresh(), $this->admin);
+        app(ContestClock::class)->forget();
+
+        $ended = $this->contest->fresh();
+
+        $this->assertSame(270, (int) $ended->duration);
+        $this->assertTrue($ended->isFrozen());
+        $this->assertSame(240 * 60, FrozenScoreboard::cutoffSeconds($ended));
+        $this->assertFalse($this->publicBoardShowsTheSolve());
     }
 
     /**

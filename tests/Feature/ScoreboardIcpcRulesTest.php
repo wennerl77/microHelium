@@ -1130,4 +1130,42 @@ class ScoreboardIcpcRulesTest extends TestCase
         $this->assertFalse($revealed->json('is_frozen'));
         $this->assertSame(2, $revealed->json('rank'), 'o rival resolveu dois problemas e passou mesmo');
     }
+
+    public function test_equipe_com_dois_acertos_e_tempo_maior_permanece_na_frente_da_equipe_com_um_acerto(): void
+    {
+        $q1 = $this->problem('A');
+        $q2 = $this->problem('B');
+        $teamX = $this->team('Equipe X');
+        $teamY = $this->team('Equipe Y');
+
+        $this->submit($teamX, $q1, 4, $this->ac);
+        $this->submit($teamY, $q1, 5, $this->ac);
+
+        $before = $this->board();
+        $this->assertSame(1, $before['Equipe X']['rank']);
+        $this->assertSame(2, $before['Equipe Y']['rank']);
+
+        // Equipe X resolve a questao 2 no minuto 24 sem erros:
+        // total_time = 4 + 24 = 28, penalty_time = 0.
+        // Equipe Y tem 1 questao e tempo 5 (menor que 28), mas nao ultrapassa X.
+        $this->submit($teamX, $q2, 24, $this->ac);
+
+        $after = $this->board();
+        $this->assertSame(1, $after['Equipe X']['rank']);
+        $this->assertSame(2, $after['Equipe X']['solved']);
+        $this->assertSame(28, $after['Equipe X']['time']);
+        $this->assertSame(2, $after['Equipe Y']['rank']);
+        $this->assertSame(1, $after['Equipe Y']['solved']);
+        $this->assertSame(5, $after['Equipe Y']['time']);
+
+        $liveRows = collect(Leaderboard::getScoreboard($this->contest->id, false))->keyBy('user_id');
+        $this->assertSame(28, $liveRows[$teamX->user_id]['total_time']);
+        $this->assertSame(28, $liveRows[$teamX->user_id]['solved_time_total']);
+        $this->assertSame(0, $liveRows[$teamX->user_id]['penalty_time']);
+
+        $frozenRows = collect(Leaderboard::getScoreboard($this->contest->id, true))->keyBy('user_id');
+        $this->assertSame(28, $frozenRows[$teamX->user_id]['total_time']);
+        $this->assertSame(28, $frozenRows[$teamX->user_id]['solved_time_total']);
+        $this->assertSame(0, $frozenRows[$teamX->user_id]['penalty_time']);
+    }
 }

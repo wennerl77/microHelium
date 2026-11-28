@@ -57,13 +57,16 @@ de dentro daquela rede.
 instalado no judgehost pode ser usado. Cadastrar uma linguagem que o
 judgehost não tem produz erro de compilação em prova.
 
-**4. Problemas.** Três caminhos:
+**4. Problemas.** Quatro caminhos no grupo **Problemas** (e na competição):
 
+- `/backend/polygon` — **Polygon (Autoria)** para criar e editar enunciados, geradores e testes.
 - `/backend/import-package` — pacote no formato **ICPC/Kattis**
   (`problem.yaml`, `data/`, `submissions/`). É o formato que o Polygon
   exporta e que o resto do mundo usa.
 - `/backend/import-boca` — pacote **BOCA**, por upload ou a partir do GitHub.
-- `/backend/exercises` — cadastro manual.
+- `/backend/exercises` — **Problemas da competição** (acessível pelo botão
+  *Problemas desta competição* em Configurações ou na edição da competição),
+  para vincular problemas do banco à prova.
 
 > **Sobre o limite de tempo no pacote ICPC:** o importador exige que o pacote
 > **diga** o limite — em `domjudge-problem.ini` (`timelimit`), num arquivo
@@ -73,20 +76,24 @@ judgehost não tem produz erro de compilação em prova.
 > não existe aqui, e escolher um número por conta própria seria escolher
 > vereditos.
 
-**5. Banco de problemas.** `/backend/problem-bank` guarda problemas para
-reuso entre edições. `/backend/bank-governance` controla quem é dono do quê
-e o que é compartilhado.
+**5. Banco de problemas.** `/backend/problem-bank` (aba **Catálogo**) guarda
+problemas para reuso entre edições. Na mesma seção, a aba **Organização**
+(`/backend/bank-governance`) controla quem é dono do quê e o que é
+compartilhado.
 
-**6. Usuários.** `/backend/users`. Criação individual ou em lote, definição
-de papel, vínculo com contest e sede. `/backend/users/{user}/reset-link` gera
-link de ativação/redefinição — é como entregar senha sem mandar senha por
-mensagem.
+**6. Usuários.** `/backend/users` (aba **Usuários**, no grupo **Participantes**).
+Criação individual ou em lote, definição de papel, vínculo com contest e sede.
+`/backend/users/{user}/reset-link` gera link de ativação/redefinição — é como
+entregar senha sem mandar senha por mensagem.
 
-`/backend/managed-accounts` cuida de contas administradas por terceiros (ex.:
-uma instituição que gerencia as contas dos alunos dela).
+Na mesma seção, a aba **Contas gerenciadas** (`/backend/managed-accounts`)
+cuida de contas administradas por terceiros (ex.: uma instituição que gerencia
+as contas dos alunos dela).
 
-**7. Organizações.** `/backend/organizations` — as instituições que as
-equipes representam. É o que aparece no placar e nos relatórios da ICPC.
+**7. Organizações.** `/backend/organizations` (no grupo **Participantes**) — as
+instituições que as equipes representam. É o que aparece no placar e nos
+relatórios da ICPC. Para gerenciar escolas e times das provas, use
+`/backend/schools` (**Escolas e times**).
 
 **8. Judgehosts.** `/backend/judge-machines` lista as máquinas de julgamento,
 o que cada uma sabe rodar e se estão vivas.

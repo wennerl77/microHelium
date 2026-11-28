@@ -29,7 +29,7 @@ class ProblemManagementController extends Controller
         // bank material it claims to be a snapshot of.
         $contests = Contest::query()->competition()->orderByDesc('created_at')->get();
 
-        $contestId = (int) $request->query('contest_id', 0);
+        $contestId = $request->integer('contest_id');
         // A requested id that doesn't match any contest (stale bookmark,
         // deleted contest) must not be confused with "no contests exist at
         // all" -- fall back to the first available contest either way.

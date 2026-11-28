@@ -9,36 +9,80 @@ use App\Models\Language;
 use App\Models\Problem;
 use App\Models\Run;
 use App\Services\Clics\ContestEventRecorder;
+use App\Support\SourceFilename;
 use Helium\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-use App\Support\SourceFilename;
-
 /**
- * Creating a Run and handing it to the judge, shared by the competition
- * submit path and issue #43's practice path.
+ * Creating a Run and handing it to the judge.
  *
- * docs/specs/43-practice.md asks for exactly this split: "não reutilizar
- * diretamente SubmitController sem adaptar suas regras de horário e escopo
- * [...] reusar avaliação, validação de linguagem/fonte e isolamento do juiz
- * por serviço compartilhado com contexto explícito". So what differs between
- * the two callers -- whether a contest clock applies, whether resubmitting
- * identical source is refused -- is passed in rather than inferred here, and
- * what must not differ -- run numbering, storage layout, dispatch -- lives
- * here once.
+ * Centralizes duplicate detection, run numbering, storage layout, event
+ * recording, and judge dispatch for competition submissions.
  */
 class RunSubmissionService
 {
+    public const SUBMISSION_COOLDOWN_SECONDS = 60;
+
+    public function cooldownSeconds(): int
+    {
+        return max(0, (int) config('autojudge.submission_cooldown_seconds', self::SUBMISSION_COOLDOWN_SECONDS));
+    }
+
+    public function cooldownRemainingSeconds(Contest $contest, User $user, bool $lockForUpdate = false): int
+    {
+        if ($user->isAdmin() || $user->isJudge()) {
+            return 0;
+        }
+
+        $cooldownSeconds = $this->cooldownSeconds();
+        if ($cooldownSeconds <= 0) {
+            return 0;
+        }
+
+        $query = Run::query()
+            ->where('contest_id', $contest->id)
+            ->where('user_id', $user->user_id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $latestRun = $query->first(['id', 'created_at']);
+        if (! $latestRun || ! $latestRun->created_at) {
+            return 0;
+        }
+
+        $elapsedSeconds = max(0, now()->getTimestamp() - $latestRun->created_at->getTimestamp());
+
+        if ($elapsedSeconds >= $cooldownSeconds) {
+            return 0;
+        }
+
+        return max(1, $cooldownSeconds - $elapsedSeconds);
+    }
+
     /**
-     * @param  bool  $rejectDuplicateSource  Competition submissions refuse an
-     *                                       identical resubmission (it is almost always a double-click and it
-     *                                       pollutes the scoreboard). Practice allows it: retrying the same code
-     *                                       after an infrastructure failure is legitimate there, and #43's
-     *                                       accidental-double-submit protection is the Idempotency-Key instead.
+     * @throws SubmissionCooldownException
+     */
+    public function enforceCooldown(Contest $contest, User $user, bool $lockForUpdate = false): void
+    {
+        $remaining = $this->cooldownRemainingSeconds($contest, $user, $lockForUpdate);
+
+        if ($remaining > 0) {
+            throw new SubmissionCooldownException($remaining);
+        }
+    }
+
+    /**
+     * @param  bool  $rejectDuplicateSource  Refuse an identical resubmission
+     *                                       (almost always a double-click that pollutes the scoreboard).
      *
      * @throws DuplicateSubmissionException
+     * @throws SubmissionCooldownException
      */
     public function submit(
         Contest $contest,
@@ -73,6 +117,8 @@ class RunSubmissionService
                     }
                 }
 
+                $this->enforceCooldown($contest, $user, lockForUpdate: true);
+
                 // Lock the site's existing runs so two concurrent submissions
                 // can't compute the same MAX(run_number)+1 and collide on the
                 // unique (contest_id, site_id, run_number) constraint.
@@ -92,9 +138,6 @@ class RunSubmissionService
                     'filename' => $filename,
                     'source_file' => $path,
                     'source_hash' => $sourceHash,
-                    // 0 for practice: the practice contest has no start_time,
-                    // so getContestTime() is 0 by construction rather than by
-                    // a special case here.
                     'contest_time' => $contest->getContestTime(),
                     'status' => 'pending',
                 ]);
@@ -154,7 +197,7 @@ class RunSubmissionService
             $basename = 'main';
         }
 
-        return $basename . '.' . $ext;
+        return $basename.'.'.$ext;
     }
 
     /**
@@ -192,20 +235,20 @@ class RunSubmissionService
             $fallbackClass = null;
 
             foreach ($tokens as $token) {
-                if (!empty($token['decl'])) {
+                if (! empty($token['decl'])) {
                     $className = $token[4];
                     if ($depth === 0) {
                         $currentTopLevelClass = $className;
                         $fallbackClass ??= $className;
                     }
-                } elseif (!empty($token['open'])) {
+                } elseif (! empty($token['open'])) {
                     $depth++;
-                } elseif (!empty($token['close'])) {
+                } elseif (! empty($token['close'])) {
                     $depth = max(0, $depth - 1);
                     if ($depth === 0) {
                         $currentTopLevelClass = null;
                     }
-                } elseif (!empty($token['main'])) {
+                } elseif (! empty($token['main'])) {
                     if ($currentTopLevelClass !== null) {
                         return $currentTopLevelClass;
                     }

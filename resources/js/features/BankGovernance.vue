@@ -6,7 +6,6 @@ import FeatureState from './FeatureState.vue';
 import FeaturePager from './FeaturePager.vue';
 import FieldError from './FieldError.vue';
 const { data, loading, error, busy, notice, actionError, load, filter, act, query } = useFeature('/api/frontend/bank-governance');
-const publication = ref(null);
 const organization = ref(query.organization_id || ''), search = ref(query.q || ''), editing = ref(null), owner = ref(''), tags = ref('');
 // Issue #396 -- habilidades de currículo oficial. Carregadas uma vez, na
 // primeira edição; enquanto não carregam, o PATCH não manda `outcome_ids`, e
@@ -25,10 +24,6 @@ async function edit(item) { editing.value = item; owner.value = item.owning_org_
 async function save(event) {
     const result = await act(`/api/frontend/bank-governance/${encodeURIComponent(editing.value.id)}`, { owning_org_id: owner.value || null, tags: [...new Set(tags.value.split(',').map(t => t.trim()).filter(Boolean))], ...(curricula.value ? { outcome_ids: outcomeIds.value } : {}), version: editing.value.version }, 'Organização do problema atualizada.', 'PATCH', event.target);
     if (result) { editing.value = null; await load(); }
-}
-async function publish(item) {
-    const result = await act(`/api/frontend/bank-governance/${encodeURIComponent(item.id)}/practice`, { published: item.practice_status !== 'published', version: item.version }, item.practice_status === 'published' ? 'Problema retirado da biblioteca. O histórico foi preservado.' : 'Problema publicado no Treino Livre.');
-    if (result) { publication.value = null; await load(); }
 }
 watch(() => query.organization_id, value => { organization.value = value || ''; });
 watch(() => query.q, value => { search.value = value || ''; });
@@ -61,9 +56,6 @@ watch(() => query.q, value => { search.value = value || ''; });
             </form></section>
             <section class="surface feature-panel"><h2>Problemas do banco</h2><p v-if="!data.items?.length" class="feature-empty">Nenhum problema corresponde aos filtros.</p>
                 <article v-for="item in data.items" :key="item.id" class="feature-record"><div class="feature-heading"><h3>{{ item.name }}</h3><span class="feature-badge">{{ item.capabilities?.can_edit ? 'Você pode editar' : 'Somente leitura' }}</span></div><p><strong>Organização:</strong> {{ item.organization_name || 'Sem organização atribuída' }}</p><p v-if="!item.owning_org_id" class="feature-help">Problema legado. A atribuição é feita pela administração.</p><div class="feature-tags" aria-label="Etiquetas"><span v-for="tag in item.tags" :key="tag" class="feature-badge">{{ tag }}</span><span v-if="!item.tags.length" class="feature-help">Sem etiquetas</span></div><div v-if="item.outcomes?.length" class="feature-tags" aria-label="Habilidades de currículo"><span v-for="outcome in item.outcomes" :key="outcome.id" class="feature-badge" :title="outcome.text">{{ outcome.code }}</span></div><button v-if="item.capabilities?.can_edit" type="button" class="button-secondary" :disabled="busy" @click="edit(item)">Organizar<span class="sr-only"> {{ item.name }}</span></button>
-                    <p class="feature-help">Treino Livre: {{ item.practice_status === 'published' ? 'Publicado' : 'Não publicado' }}</p>
-                    <div v-if="publication === item.id" class="feature-message"><p>{{ item.practice_status === 'published' ? 'Retirar este problema da biblioteca? Os envios anteriores serão preservados.' : 'Publicar uma cópia deste problema para treino? O enunciado ficará acessível fora da competição.' }}</p><div class="feature-actions"><button type="button" class="button-primary" :disabled="busy" @click="publish(item)">Confirmar {{ item.practice_status === 'published' ? 'retirada' : 'publicação' }}</button><button type="button" class="button-secondary" :disabled="busy" @click="publication = null">Cancelar</button></div></div>
-                    <button v-else-if="item.capabilities?.can_publish" type="button" class="button-secondary" :disabled="busy" @click="publication = item.id">{{ item.practice_status === 'published' ? 'Retirar do treino' : 'Publicar para treino' }}<span class="sr-only"> {{ item.name }}</span></button>
                 </article>
                 <FeaturePager :meta="data.meta" :loading="loading || busy" @page="editing = null; filter({ page: $event })" />
             </section>
