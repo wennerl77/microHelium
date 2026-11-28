@@ -83,20 +83,25 @@ class ScoreboardResolverTest extends TestCase
         $this->actingAs($team)->get('/scoreboard/resolver')->assertStatus(403);
     }
 
-    public function test_admin_judge_and_staff_can_access_resolver(): void
+    public function test_only_admin_can_access_resolver(): void
     {
-        foreach (['admin', 'judge', 'staff'] as $role) {
+        $admin = $this->createUserWithType('admin', 'User admin');
+        $this->actingAs($admin)
+            ->get('/scoreboard/resolver?contest_id='.$this->contest->id)
+            ->assertStatus(200)
+            ->assertSee('Modo Revelação', false);
+
+        foreach (['judge', 'staff', 'site', 'team'] as $role) {
             $user = $this->createUserWithType($role, "User {$role}");
             $this->actingAs($user)
                 ->get('/scoreboard/resolver?contest_id='.$this->contest->id)
-                ->assertStatus(200)
-                ->assertSee('Modo Revelação', false);
+                ->assertStatus(403);
         }
     }
 
     public function test_payload_matches_frozen_scoreboard_and_pending_runs_stop_at_first_ac(): void
     {
-        $staff = $this->createUserWithType('staff', 'Staff');
+        $admin = $this->createUserWithType('admin', 'Admin');
         $teamA = $this->createUserWithType('team', 'Equipe Alpha');
         $teamB = $this->createUserWithType('team', 'Equipe Beta');
 
@@ -111,7 +116,7 @@ class ScoreboardResolverTest extends TestCase
         $frozenRows = collect(FrozenScoreboard::rows($this->contest))->keyBy('user_id');
 
         DB::enableQueryLog();
-        $response = $this->actingAs($staff)
+        $response = $this->actingAs($admin)
             ->get('/scoreboard/resolver?contest_id='.$this->contest->id)
             ->assertStatus(200);
         $queries = DB::getQueryLog();
@@ -141,7 +146,7 @@ class ScoreboardResolverTest extends TestCase
         $this->assertTrue($cellB['pending_runs'][1]['is_accepted']);
     }
 
-    public function test_entry_links_appear_only_for_staff_when_frozen(): void
+    public function test_entry_links_appear_only_for_admin_when_frozen(): void
     {
         $staff = $this->createUserWithType('staff', 'Staff');
         $team = $this->createUserWithType('team', 'Competidor');
@@ -153,6 +158,11 @@ class ScoreboardResolverTest extends TestCase
             ->assertDontSee('/scoreboard/resolver', false);
 
         $this->actingAs($staff)
+            ->get('/scoreboard?contest_id='.$this->contest->id)
+            ->assertStatus(200)
+            ->assertDontSee('/scoreboard/resolver', false);
+
+        $this->actingAs($admin)
             ->get('/scoreboard?contest_id='.$this->contest->id)
             ->assertStatus(200)
             ->assertSee('/scoreboard/resolver', false);

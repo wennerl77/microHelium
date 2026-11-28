@@ -117,7 +117,7 @@
                     </div>
                     <div>
                         <label for="contestFreeze" class="block text-sm font-medium text-foreground mb-2">Congelamento do Placar (minutos antes do fim)</label>
-                        <input type="number" name="freeze_time" id="contestFreeze" required value="{{ old('freeze_time', 60) }}" min="0"
+                        <input type="number" name="freeze_time" id="contestFreeze" required value="{{ old('freeze_time', config('scoreboard.default_freeze_minutes', 60)) }}" min="0"
                             class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent">
                     </div>
                     <div class="p-4 bg-muted/50 rounded-lg flex items-center gap-3">

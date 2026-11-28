@@ -529,6 +529,13 @@ html.dark { color-scheme: dark; }
         overflow: hidden;
         isolation: isolate;
     }
+    .contest-gate-stage .pato-stage,
+    .pato-stage.pato-stage--free {
+        background-color: transparent;
+        background-image: none;
+        border-radius: 0;
+        overflow: visible;
+    }
     .pato-stage-canvas {
         position: absolute;
         inset: 0;

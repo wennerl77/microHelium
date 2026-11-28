@@ -56,7 +56,7 @@ class EnsureContestRunningForTeams
             abort(403, $message);
         }
 
-        if ($request->expectsJson()) {
+        if ($request->is('api/*') || $request->expectsJson()) {
             return response()->json([
                 'message' => $message,
                 'state' => $state,

@@ -93,30 +93,32 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('contests', ContestController::class)->only(['index', 'show']);
     Route::get('/contests/{contest}/status', [ContestController::class, 'status']);
 
-    // whereNumber, because /clarifications/pending (the judge queue, in the
-    // staff group below) would otherwise be swallowed by show()'s
-    // {clarification} placeholder and answered with a 404 -- the two used to
-    // be declared in one block where source order alone kept them apart, and
-    // splitting the group by audience took that guarantee away.
-    Route::apiResource('clarifications', ClarificationController::class)
-        ->only(['index', 'store', 'show'])
-        ->whereNumber('clarification');
+    Route::middleware('contest.running')->group(function () {
+        // whereNumber, because /clarifications/pending (the judge queue, in the
+        // staff group below) would otherwise be swallowed by show()'s
+        // {clarification} placeholder and answered with a 404 -- the two used to
+        // be declared in one block where source order alone kept them apart, and
+        // splitting the group by audience took that guarantee away.
+        Route::apiResource('clarifications', ClarificationController::class)
+            ->only(['index', 'store', 'show'])
+            ->whereNumber('clarification');
 
-    Route::apiResource('problems', ProblemController::class)->only(['index', 'show']);
-    // The rendered statement, not the package: description/ only, never
-    // input/ or output/. This is the file the team is meant to read.
-    Route::get('/problems/{problem}/download', [ProblemController::class, 'download']);
+        Route::apiResource('problems', ProblemController::class)->only(['index', 'show']);
+        // The rendered statement, not the package: description/ only, never
+        // input/ or output/. This is the file the team is meant to read.
+        Route::get('/problems/{problem}/download', [ProblemController::class, 'download']);
 
-    // `only` here is not a narrowing of what was reachable before: the
-    // controller never defined update()/destroy(), so apiResource was
-    // publishing two routes whose only possible outcome was a 500. Runs are
-    // an append-only record of the contest anyway -- a wrong verdict is
-    // fixed by rejudging, not by editing or deleting the submission.
-    Route::apiResource('runs', RunController::class)->only(['index', 'store', 'show']);
-    Route::get('/runs/{run}/source', [RunController::class, 'downloadSource']);
+        // `only` here is not a narrowing of what was reachable before: the
+        // controller never defined update()/destroy(), so apiResource was
+        // publishing two routes whose only possible outcome was a 500. Runs are
+        // an append-only record of the contest anyway -- a wrong verdict is
+        // fixed by rejudging, not by editing or deleting the submission.
+        Route::apiResource('runs', RunController::class)->only(['index', 'store', 'show']);
+        Route::get('/runs/{run}/source', [RunController::class, 'downloadSource']);
 
-    Route::get('/contests/{contest}/scoreboard', [ScoreboardController::class, 'index']);
-    Route::get('/contests/{contest}/my-score', [ScoreboardController::class, 'userScore']);
+        Route::get('/contests/{contest}/scoreboard', [ScoreboardController::class, 'index']);
+        Route::get('/contests/{contest}/my-score', [ScoreboardController::class, 'userScore']);
+    });
 
     /*
     |----------------------------------------------------------------------

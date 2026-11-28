@@ -117,7 +117,7 @@ Route::middleware(['auth', 'contest.running'])->group(function () {
 });
 
 Route::get('/scoreboard/resolver', [ScoreboardResolverController::class, 'index'])
-    ->middleware(['auth', 'role:admin,judge,staff'])
+    ->middleware(['auth', 'admin'])
     ->name('scoreboard.resolver');
 
 // Health check
@@ -508,7 +508,7 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
             'description' => $validated['description'],
             'start_time' => $startTime->format('Y-m-d H:i:s'),
             'duration' => $validated['duration'],
-            'freeze_time' => $validated['freeze_time'] ?? 60,
+            'freeze_time' => $validated['freeze_time'] ?? (int) config('scoreboard.default_freeze_minutes', 60),
             'penalty' => $validated['penalty'] ?? 20,
             'max_file_size' => $validated['max_file_size'] ?? 100,
             // Campo em branco vira NULL, e nao string vazia: "" no

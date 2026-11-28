@@ -46,7 +46,7 @@
                             <span class="inline-flex rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground" translate="no">{{ $submission->language ?? '—' }}</span>
                         </td>
                         <td class="px-4 py-3 text-sm">
-                            @include('partials.verdict', ['code' => $submission->result, 'status' => $submission->status ?? null, 'compact' => false])
+                            @include('partials.verdict', ['code' => $submission->result, 'status' => $submission->status ?? null, 'frozen' => $submission->is_frozen ?? false, 'compact' => false])
                         </td>
                         <td class="px-4 py-3 text-sm text-muted-foreground">{{ $submission->time ?? '-' }}s</td>
                         <td class="px-4 py-3 text-sm text-muted-foreground">{{ $submission->memory ?? '-' }} KB</td>

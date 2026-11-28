@@ -123,21 +123,47 @@ class ScoreboardController extends Controller
         // proprio -- perder a marca e saber que outra equipe resolveu antes
         // --, entao ele vem do placar congelado junto com a posicao.
         $frozen = $this->isFrozenForViewer($contest);
-        $frozenCells = collect();
 
         if ($frozen) {
             $frozenRow = collect(Leaderboard::getScoreboard($contest->id, true))
                 ->first(fn (array $row) => (int) $row['user']->user_id === (int) $user->user_id);
 
             $rank = $frozenRow !== null ? (int) $frozenRow['rank'] : null;
-            $frozenCells = collect($frozenRow['problems'] ?? [])->keyBy('problem_id');
-        } else {
-            $rank = $leaderboardEntry?->rank;
+            $frozenProblems = collect($frozenRow['problems'] ?? []);
+            $problemNames = Problem::whereIn('id', $frozenProblems->pluck('problem_id'))
+                ->get(['id', 'short_name', 'name'])
+                ->keyBy('id');
+
+            return response()->json([
+                'rank' => $rank,
+                'is_frozen' => true,
+                'problems_solved' => (int) ($frozenRow['problems_solved'] ?? 0),
+                'total_time' => (int) ($frozenRow['total_time'] ?? 0),
+                'problems' => $frozenProblems->map(function (array $cell) use ($problemNames): array {
+                    $problem = $problemNames->get($cell['problem_id']);
+                    $solvedTime = (int) ($cell['solved_time'] ?? 0);
+                    $penaltyTime = (int) ($cell['penalty_time'] ?? 0);
+
+                    return [
+                        'problem_id' => (int) $cell['problem_id'],
+                        'short_name' => $cell['short_name'] ?? $problem?->short_name,
+                        'name' => $problem?->name,
+                        'attempts' => (int) ($cell['attempts'] ?? 0),
+                        'is_solved' => (bool) ($cell['is_solved'] ?? false),
+                        'is_first_solver' => (bool) ($cell['is_first_solver'] ?? false),
+                        'solved_time' => $solvedTime,
+                        'penalty_time' => $penaltyTime,
+                        'total_time' => $solvedTime + $penaltyTime,
+                    ];
+                })->values(),
+            ]);
         }
+
+        $rank = $leaderboardEntry?->rank;
 
         return response()->json([
             'rank' => $rank,
-            'is_frozen' => $frozen,
+            'is_frozen' => false,
             'problems_solved' => $leaderboardEntry?->problems_solved ?? 0,
             'total_time' => $leaderboardEntry?->total_time ?? 0,
             'problems' => $scores->map(fn ($s) => [
@@ -146,9 +172,7 @@ class ScoreboardController extends Controller
                 'name' => $s->problem->name,
                 'attempts' => $s->attempts,
                 'is_solved' => $s->is_solved,
-                'is_first_solver' => $frozen
-                    ? (bool) ($frozenCells[$s->problem_id]['is_first_solver'] ?? false)
-                    : $s->is_first_solver,
+                'is_first_solver' => $s->is_first_solver,
                 'solved_time' => $s->solved_time,
                 'penalty_time' => $s->penalty_time,
                 'total_time' => $s->getTotalTime(),

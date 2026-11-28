@@ -93,6 +93,15 @@
                         {{ __('Reiniciar simulação') }}
                     </button>
 
+                    <button
+                        type="button"
+                        class="button-secondary"
+                        data-resolver-maximize
+                        aria-pressed="false"
+                        data-label-on="{{ __('Restaurar placar') }}"
+                        data-label-off="{{ __('Maximizar placar') }}"
+                    >{{ __('Maximizar placar') }}</button>
+
                     @if($contest->isFrozen())
                         <form
                             method="POST"
@@ -121,7 +130,7 @@
                             <th scope="col" class="sb-col-rank">#</th>
                             <th scope="col" class="sb-col-team">{{ __('Time') }}</th>
                             <th scope="col" class="sb-col-solved">{{ __('Resolvidos') }}</th>
-                            <th scope="col" class="sb-col-penalty">{{ __('Penalidade') }}</th>
+                            <th scope="col" class="sb-col-time">{{ __('Tempo Total') }}</th>
                             @foreach($problems as $problem)
                                 <th scope="col" class="sb-col-problem" title="{{ $problem->name }}">
                                     <span class="sb-prob-head">

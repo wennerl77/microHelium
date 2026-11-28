@@ -843,6 +843,8 @@
 /* Problem columns & totals */
 .sb-col-solved,
 .sb-cell-solved,
+.sb-col-time,
+.sb-cell-time-total,
 .sb-col-penalty,
 .sb-cell-penalty,
 .sb-col-prob,
@@ -990,6 +992,7 @@
     font-variant-numeric: tabular-nums;
 }
 
+.sb-cell-time-total,
 .sb-cell-penalty,
 .sb-unit {
     font-family: var(--font-mono);
@@ -1238,11 +1241,6 @@
     background: transparent;
 }
 
-#scoreboard-root[data-view="cards"] .sb-board-footer {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-}
-
 .sb-cards,
 .sb-cards-grid {
     display: grid;
@@ -1456,71 +1454,33 @@
     animation: none;
 }
 
-/* 9. Unified Board Footer (.sb-board-footer) */
-.sb-board-footer {
-    display: grid;
-    padding: 0.85rem 1.25rem;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-background);
+/* 9. Standalone Legend & Balloon Guide (.sb-legend-section) */
+.sb-legend-section {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    overflow: clip;
 }
 
-:is(.dark, body.scoreboard-projector) .sb-board-footer {
+:is(.dark, body.scoreboard-projector) .sb-legend-section {
     background: var(--color-card);
 }
 
-.sb-legend-disclosure {
-    display: grid;
-    min-width: 0;
-}
-
-.sb-legend-summary {
+.sb-legend-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.35rem 0.5rem;
-    margin: -0.35rem -0.5rem;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    transition: background-color .15s ease;
-}
-
-.sb-legend-summary::-webkit-details-marker {
-    display: none;
-}
-
-.sb-legend-summary::marker {
-    content: "";
-}
-
-.sb-legend-summary:hover {
-    background: color-mix(in srgb, var(--color-muted) 65%, transparent);
-}
-
-.sb-legend-summary:focus-visible {
-    outline: 2px solid var(--color-ring);
-    outline-offset: 2px;
-}
-
-.sb-legend-chevron {
-    width: 1.15rem;
-    height: 1.15rem;
-    flex-shrink: 0;
-    color: var(--color-muted-foreground);
-    transition: transform .18s ease;
-}
-
-.sb-legend-disclosure[open] > .sb-legend-summary .sb-legend-chevron {
-    transform: rotate(180deg);
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-card);
 }
 
 .sb-legend-body {
     display: grid;
     gap: 1.75rem;
-    padding-top: 1.25rem;
+    padding: 1.25rem;
 }
 
 .sb-footer-title {
@@ -1854,6 +1814,7 @@ body.scoreboard-projector #sb-projector-exit:not([hidden]) {
     .sb-frozen-banner,
     .sb-podium > *,
     .sb-board,
+    .sb-legend-section,
     .sb-segmented,
     .sb-segmented button,
     .sb-seg-btn,
@@ -1967,14 +1928,76 @@ body.scoreboard-projector #sb-projector-exit:not([hidden]) {
     border-radius: 6px;
 }
 
-#scoreboard-root .sb-table tbody tr.sb-resolver-climbing-row,
-#scoreboard-root .sb-table tbody tr.sb-resolver-climbing-row :is(.sb-sticky-col, .sb-cell-rank, .sb-cell-team) {
-    background: color-mix(in srgb, #169377 22%, var(--sb-surface));
-    box-shadow: inset 0 0 0 2px #169377;
+@keyframes sb-resolver-blink {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1);
+    }
+    50% {
+        opacity: 0.25;
+        transform: scale(0.95);
+        filter: brightness(1.45);
+    }
+}
+
+#scoreboard-root .sb-table tbody td.sb-resolver-blinking-cell {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+#scoreboard-root .sb-table tbody td.sb-resolver-blinking-cell .sb-cell {
+    animation: sb-resolver-blink 210ms ease-in-out 3;
+}
+
+#scoreboard-root .sb-table tbody tr.sb-resolver-climbing-row {
     position: relative;
     z-index: 4;
 }
 
+#scoreboard-root .sb-table tbody tr.sb-resolver-climbing-row,
+#scoreboard-root .sb-table tbody tr.sb-resolver-climbing-row :is(.sb-sticky-col, .sb-cell-rank, .sb-cell-team) {
+    background: color-mix(in srgb, #169377 22%, var(--sb-surface));
+    box-shadow: inset 0 0 0 2px #169377;
+}
+
 .sb-resolver-unfreeze--ready .button-danger {
     box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 35%, transparent);
+}
+
+body.sb-resolver-maximized {
+    overflow: hidden;
+}
+
+body.sb-resolver-maximized #sidebar,
+body.sb-resolver-maximized #sidebar-backdrop,
+body.sb-resolver-maximized .app-content > header,
+body.sb-resolver-maximized .app-content > footer,
+body.sb-resolver-maximized .reading-progress,
+body.sb-resolver-maximized .page-heading,
+body.sb-resolver-maximized .sb-arena {
+    display: none !important;
+}
+
+body.sb-resolver-maximized #scoreboard-root .sb-board {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--sb-surface);
+}
+
+body.sb-resolver-maximized #scoreboard-root .sb-resolver-bar {
+    flex: 0 0 auto;
+}
+
+body.sb-resolver-maximized #scoreboard-root .sb-table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
 }

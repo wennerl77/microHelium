@@ -146,6 +146,9 @@ class Leaderboard extends Model
         foreach (ScoreboardTeams::forContest($contest) as $userId => $user) {
             $entry = $entries->get($userId);
             $scores = $allScores->get($userId, collect())->keyBy('problem_id');
+            $solvedScores = $scores->where('is_solved', true);
+            $solvedTimeTotal = (int) $solvedScores->sum('solved_time');
+            $penaltyTimeTotal = (int) $solvedScores->sum('penalty_time');
 
             $result[] = [
                 'rank' => 0,
@@ -158,6 +161,8 @@ class Leaderboard extends Model
                 'user_id' => (int) $userId,
                 'problems_solved' => (int) ($entry->problems_solved ?? 0),
                 'total_time' => (int) ($entry->total_time ?? 0),
+                'solved_time_total' => $solvedTimeTotal,
+                'penalty_time' => $penaltyTimeTotal,
                 'last_solved_time' => (int) ($entry->last_solved_time ?? 0),
                 'problems' => $scores->map(fn ($s) => [
                     'problem_id' => $s->problem_id,

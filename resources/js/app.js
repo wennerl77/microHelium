@@ -81,16 +81,44 @@ const islands = {
     'theme-toggle': ThemeToggle,
 };
 
+function parseIslandProps(element) {
+    const props = {};
+    const contestRaw = element.getAttribute('data-contest') ?? element.getAttribute(':contest');
+    if (contestRaw !== null && contestRaw !== '' && contestRaw !== 'null') {
+        try {
+            props.contest = JSON.parse(contestRaw);
+        } catch {
+            // Ignore malformed JSON prop.
+        }
+    }
+
+    const boolAttrs = [
+        ['data-controlled', ':controlled', 'controlled'],
+        ['data-reload-on-transition', ':reload-on-transition', 'reloadOnTransition'],
+        ['data-reload-on-freeze', ':reload-on-freeze', 'reloadOnFreeze'],
+    ];
+
+    for (const [dataAttr, vueAttr, propName] of boolAttrs) {
+        const raw = element.getAttribute(dataAttr) ?? element.getAttribute(vueAttr);
+        if (raw !== null) {
+            props[propName] = raw === '' || raw === 'true' || raw === '1';
+        }
+    }
+
+    return props;
+}
+
 for (const [selector, component] of Object.entries(islands)) {
     for (const element of document.querySelectorAll(selector)) {
         const host = document.createElement('div');
-        host.className = 'vue-island';
+        host.className = ['vue-island', element.className].filter(Boolean).join(' ');
+        const props = parseIslandProps(element);
         element.replaceWith(host);
         // One island failing must never stop the next one, nor the feature
         // page below -- that is precisely how one EvalError blanked the
         // whole application.
         try {
-            createApp(component).mount(host);
+            createApp(component, props).mount(host);
         } catch {
             host.remove();
         }

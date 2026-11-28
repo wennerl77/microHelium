@@ -84,6 +84,8 @@ class SubmissionController extends Controller
 
         $run->load(['problem', 'language', 'answer', 'contest']);
 
+        $isFrozen = $run->isFrozenFromViewer() && ! Run::viewerSeesWithheldVerdicts($user);
+
         // Issue #138. The check above is "is this run yours"; this one is
         // "has the verdict been released". A team reaching its own run is
         // precisely the case the gate exists for, so the two are not the
@@ -113,7 +115,7 @@ class SubmissionController extends Controller
             $sourceCode = $sourceIsBinary ? null : $conteudo;
         }
 
-        return view('submission-show', compact('run', 'sourceCode', 'sourceIsBinary', 'sourceBytes'));
+        return view('submission-show', compact('run', 'sourceCode', 'sourceIsBinary', 'sourceBytes', 'isFrozen'));
     }
 
     /**
@@ -166,19 +168,18 @@ class SubmissionController extends Controller
         $withheldByFreeze = false;
 
         if ($contest && $contest->unfrozen_at === null && $freeze) {
-            $runStub = (new Run)->forceFill([
-                'contest_id' => $submission->contest_id,
-                'site_id' => $submission->site_id,
-                'contest_time' => $submission->contest_time,
-            ]);
-            $withheldByFreeze = $freeze->covers($contest, $runStub);
+            $siteId = $submission->site_id !== null ? (int) $submission->site_id : null;
+            $withheldByFreeze = $freeze->coversAt($contest, $siteId, (int) $submission->contest_time);
         }
+
+        $viewerSeesWithheld = Run::viewerSeesWithheldVerdicts(auth()->user());
+        $submission->is_frozen = $withheldByFreeze && ! $viewerSeesWithheld;
 
         if (! $withheldByVerification && ! $withheldByFreeze) {
             return $submission;
         }
 
-        if (Run::viewerSeesWithheldVerdicts(auth()->user())) {
+        if ($viewerSeesWithheld) {
             return $submission;
         }
 
@@ -187,7 +188,18 @@ class SubmissionController extends Controller
         $submission->answer_id = null;
         $submission->judged_time = null;
         $submission->judge_id = null;
+        $submission->judgehost_id = null;
+        $submission->claimed_at = null;
+        $submission->claim_token = null;
+        $submission->reported_claim_token = null;
+        $submission->auto_judge_ip = null;
+        $submission->auto_judge_start = null;
+        $submission->auto_judge_end = null;
         $submission->auto_judge_result = null;
+        $submission->measured_wall_ms = null;
+        $submission->measured_cpu_ms = null;
+        $submission->toolchain_version = null;
+        $submission->toolchain_profile = null;
         $submission->auto_judge_stdout = null;
         $submission->auto_judge_stderr = null;
 

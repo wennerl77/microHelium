@@ -230,6 +230,10 @@ class ExamScheduleTest extends TestCase
         $createWithTemplateRes->assertSee('data-br-hour', false);
         $createWithTemplateRes->assertSee('data-br-minute', false);
         $createWithTemplateRes->assertSee('Horário do servidor:');
+        $createWithTemplateRes->assertSee('name="duration"', false);
+        $createWithTemplateRes->assertSee('value="'.$template->duration.'"', false);
+        $createWithTemplateRes->assertSee('name="freeze_minutes"', false);
+        $createWithTemplateRes->assertSee('value="'.$template->freeze_minutes.'"', false);
         $createWithTemplateRes->assertSee('Instituto Alfa');
         $createWithTemplateRes->assertSee('1 time(s) elegíveis N1');
         $createWithTemplateRes->assertSee('Agendar Prova');
@@ -522,5 +526,106 @@ class ExamScheduleTest extends TestCase
         $this->actingAs($admin)->delete(route('backend.schools.teams.destroy', $team))->assertSessionHas('success');
         $this->actingAs($admin)->delete(route('backend.schools.destroy', $school))->assertSessionHas('success');
         $this->assertDatabaseMissing('schools', ['id' => $school->id]);
+    }
+
+    public function test_schedule_allows_custom_duration_and_freeze_minutes_per_exam_without_changing_template(): void
+    {
+        $this->seedBank();
+        $admin = $this->createAdminUser();
+        $school = School::create(['name' => 'Escola Custom']);
+        $team = $school->teams()->create(['name' => 'Time Custom', 'level' => 1]);
+        $template = ExamTemplate::where('code', 'N1')->firstOrFail();
+
+        $response = $this->actingAs($admin)->post(route('backend.exams.store'), [
+            'template_id' => $template->id,
+            'start_date' => now()->addDay()->format('Y-m-d'),
+            'start_time' => '15:00',
+            'duration' => 90,
+            'freeze_minutes' => 15,
+            'school_ids' => [$school->id],
+            'team_ids' => [$team->id],
+        ]);
+
+        $response->assertOk()->assertViewIs('backend.exams.scheduled');
+        $response->assertSee('90 min');
+        $response->assertSee('15 min');
+
+        $contest = Contest::where('exam_template_id', $template->id)->firstOrFail();
+        $this->assertSame(90, (int) $contest->duration);
+        $this->assertSame(15, (int) $contest->getRawOriginal('freeze_time'));
+
+        // Template original permanece inalterado
+        $template->refresh();
+        $this->assertSame(180, (int) $template->duration);
+        $this->assertSame(60, (int) $template->freeze_minutes);
+    }
+
+    public function test_schedule_validates_duration_and_freeze_minutes_bounds(): void
+    {
+        $this->seedBank();
+        $admin = $this->createAdminUser();
+        $school = School::create(['name' => 'Escola Validação']);
+        $team = $school->teams()->create(['name' => 'Time Validação', 'level' => 1]);
+        $template = ExamTemplate::where('code', 'N1')->firstOrFail();
+        $basePayload = [
+            'template_id' => $template->id,
+            'start_date' => now()->addDay()->format('Y-m-d'),
+            'start_time' => '15:00',
+            'school_ids' => [$school->id],
+            'team_ids' => [$team->id],
+        ];
+
+        // Duração menor que 1
+        $this->actingAs($admin)->post(route('backend.exams.store'), array_merge($basePayload, [
+            'duration' => 0,
+            'freeze_minutes' => 0,
+        ]))->assertSessionHasErrors('duration');
+
+        // Duração maior que 10080
+        $this->actingAs($admin)->post(route('backend.exams.store'), array_merge($basePayload, [
+            'duration' => 10081,
+            'freeze_minutes' => 60,
+        ]))->assertSessionHasErrors('duration');
+
+        // Congelamento negativo
+        $this->actingAs($admin)->post(route('backend.exams.store'), array_merge($basePayload, [
+            'duration' => 120,
+            'freeze_minutes' => -1,
+        ]))->assertSessionHasErrors('freeze_minutes');
+
+        // Congelamento maior que a duração da prova
+        $this->actingAs($admin)->post(route('backend.exams.store'), array_merge($basePayload, [
+            'duration' => 45,
+            'freeze_minutes' => 60,
+        ]))->assertSessionHasErrors('freeze_minutes');
+
+        // Campos enviados vazios no formulário
+        $this->actingAs($admin)->post(route('backend.exams.store'), array_merge($basePayload, [
+            'duration' => '',
+            'freeze_minutes' => '',
+        ]))->assertSessionHasErrors(['duration', 'freeze_minutes']);
+
+        $this->assertSame(0, Contest::where('exam_template_id', $template->id)->count());
+    }
+
+    public function test_scheduler_clamps_template_freeze_when_only_short_duration_is_passed(): void
+    {
+        $this->seedBank();
+        $admin = $this->createAdminUser();
+        $school = School::create(['name' => 'Escola Clamp']);
+        $school->teams()->create(['name' => 'Time Clamp', 'level' => 1]);
+        $template = ExamTemplate::where('code', 'N1')->firstOrFail();
+
+        $result = app(\App\Services\ExamScheduler::class)->schedule(
+            $template,
+            now()->addHour(),
+            [$school->id],
+            $admin->user_id,
+            duration: 30,
+        );
+
+        $contest = $result['contest'];
+        $this->assertSame(30, (int) $contest->duration);
+        $this->assertSame(30, (int) $contest->getRawOriginal('freeze_time'));
     }
 }

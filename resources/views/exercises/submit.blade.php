@@ -23,12 +23,44 @@
                 </div>
             </div>
 
+            @php
+                $cooldownFlash = session('submission_cooldown');
+                $cooldownSeconds = is_array($cooldownFlash)
+                    ? (int) ($cooldownFlash['retry_after'] ?? 0)
+                    : (int) ($cooldownRemainingSeconds ?? 0);
+            @endphp
+
             {{-- Issue #224: sair com codigo ainda nao enviado pede
                  confirmacao. Durante a prova, colar quarenta linhas e clicar
                  em "Voltar ao Problema" para reler o enunciado apagava tudo
                  em silencio, com o relogio andando. --}}
             <form action="{{ route('exercise.submit', $problem) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-6">
                 @csrf
+
+                @if($cooldownSeconds > 0)
+                    <div
+                        id="submission-cooldown-banner"
+                        role="status"
+                        aria-live="polite"
+                        data-cooldown-seconds="{{ $cooldownSeconds }}"
+                        data-ready-text="{{ __('Você já pode enviar uma nova submissão!') }}"
+                        data-wait-template="{{ __('Aguarde :seconds s para enviar outra submissão...') }}"
+                        data-button-wait-template="{{ __('Aguarde :seconds s...') }}"
+                        class="rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-foreground"
+                    >
+                        <div class="flex items-start gap-3">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-warning mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="space-y-1">
+                                <p class="font-semibold text-warning">{{ __('Intervalo entre submissões') }}</p>
+                                <p data-cooldown-message>
+                                    {{ __('Você deve esperar pelo menos um minuto para enviar outra submissão. Aguarde :seconds s para enviar novamente.', ['seconds' => $cooldownSeconds]) }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Language Selection -->
                 <div>
@@ -83,11 +115,11 @@
                     <a href="{{ route('exercise.show', $problem) }}" class="flex-1 px-4 py-2.5 text-center text-foreground bg-muted hover:bg-muted/80 rounded-lg transition-colors">
                         {{ __('Voltar ao Problema') }}
                     </a>
-                    <button type="submit" class="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors flex items-center justify-center gap-2">
+                    <button type="submit" id="submit-solution-btn" class="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary-hover transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed" @disabled($cooldownSeconds > 0)>
                         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                         </svg>
-                        {{ __('Enviar solução') }}
+                        <span data-submit-btn-label data-default-label="{{ __('Enviar solução') }}">{{ $cooldownSeconds > 0 ? __('Aguarde :seconds s...', ['seconds' => $cooldownSeconds]) : __('Enviar solução') }}</span>
                     </button>
                 </div>
             </form>
@@ -208,5 +240,46 @@ function updateFileName(input) {
         selected.classList.remove('flex');
     }
 }
+
+(function initSubmissionCooldownTimer() {
+    const banner = document.getElementById('submission-cooldown-banner');
+    if (!banner) return;
+
+    let remaining = parseInt(banner.dataset.cooldownSeconds || '0', 10);
+    if (!Number.isFinite(remaining) || remaining <= 0) return;
+
+    const messageEl = banner.querySelector('[data-cooldown-message]');
+    const submitBtn = document.getElementById('submit-solution-btn');
+    const submitLabelEl = submitBtn ? submitBtn.querySelector('[data-submit-btn-label]') : null;
+    const waitTemplate = banner.dataset.waitTemplate || 'Aguarde :seconds s para enviar outra submissão...';
+    const buttonWaitTemplate = banner.dataset.buttonWaitTemplate || 'Aguarde :seconds s...';
+    const readyText = banner.dataset.readyText || 'Você já pode enviar uma nova submissão!';
+    const defaultLabel = submitLabelEl?.dataset.defaultLabel || 'Enviar solução';
+
+    const timer = window.setInterval(() => {
+        remaining -= 1;
+
+        if (remaining <= 0) {
+            window.clearInterval(timer);
+            if (messageEl) {
+                messageEl.textContent = readyText;
+            }
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+            if (submitLabelEl) {
+                submitLabelEl.textContent = defaultLabel;
+            }
+            return;
+        }
+
+        if (messageEl) {
+            messageEl.textContent = waitTemplate.replace(':seconds', String(remaining));
+        }
+        if (submitLabelEl) {
+            submitLabelEl.textContent = buttonWaitTemplate.replace(':seconds', String(remaining));
+        }
+    }, 1000);
+})();
 </script>
 @endsection

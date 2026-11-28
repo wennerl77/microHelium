@@ -120,7 +120,12 @@ const renderCellContent = (cell, problem) => {
     `;
 };
 
-export function initializeResolver(root = document) {
+const DEFAULT_REVEAL_BLINK_MS = 650;
+const CLIMB_TRANSITION_MS = 1400;
+const CLIMB_HIGHLIGHT_MS = 1800;
+
+export function initializeResolver(root = document, options = {}) {
+    const revealDelayMs = Number(options.revealDelayMs ?? DEFAULT_REVEAL_BLINK_MS);
     const container = root.matches?.('[data-resolver-root]')
         ? root
         : root.querySelector('[data-resolver-root]');
@@ -142,6 +147,7 @@ export function initializeResolver(root = document) {
     const tbody = container.querySelector('#resolver-tbody');
     const nextBtn = container.querySelector('[data-resolver-next]');
     const resetBtn = container.querySelector('[data-resolver-reset]');
+    const maximizeBtn = container.querySelector('[data-resolver-maximize]');
     const projectorBtn = container.querySelector('[data-resolver-projector]');
     const statusEl = container.querySelector('[data-resolver-status]');
     const pendingCounterEl = container.querySelector('[data-resolver-pending-count]');
@@ -152,6 +158,8 @@ export function initializeResolver(root = document) {
     let state = cloneData(initialData);
     const rowMap = new Map();
     let climbingTimer = null;
+    let revealTimer = null;
+    let isRevealing = false;
 
     const countTotalPending = () => {
         let total = 0;
@@ -218,9 +226,9 @@ export function initializeResolver(root = document) {
         solvedTd.appendChild(solvedPill);
         tr.appendChild(solvedTd);
 
-        const penaltyTd = doc.createElement('td');
-        penaltyTd.className = 'sb-cell-penalty';
-        tr.appendChild(penaltyTd);
+        const totalTimeTd = doc.createElement('td');
+        totalTimeTd.className = 'sb-cell-time-total';
+        tr.appendChild(totalTimeTd);
 
         for (const problem of state.problems) {
             const td = doc.createElement('td');
@@ -250,9 +258,9 @@ export function initializeResolver(root = document) {
         const solvedPill = tr.querySelector('.sb-solved-pill');
         if (solvedPill) solvedPill.textContent = String(team.problems_solved);
 
-        const penaltyTd = tr.querySelector('.sb-cell-penalty');
-        if (penaltyTd) {
-            penaltyTd.innerHTML = `<span>${Number(team.total_time)}</span> <span class="sb-unit" translate="no">min</span>`;
+        const totalTimeTd = tr.querySelector('.sb-cell-time-total');
+        if (totalTimeTd) {
+            totalTimeTd.innerHTML = `<span>${Number(team.total_time)}</span> <span class="sb-unit" translate="no">min</span>`;
         }
 
         for (const problem of state.problems) {
@@ -345,7 +353,7 @@ export function initializeResolver(root = document) {
                 const raf = win?.requestAnimationFrame ?? (cb => setTimeout(cb, 0));
                 raf(() => {
                     for (const tr of movedRows) {
-                        tr.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
+                        tr.style.transition = `transform ${CLIMB_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
                         tr.style.transform = '';
                     }
                 });
@@ -357,13 +365,13 @@ export function initializeResolver(root = document) {
             climbingTimer = setTimeout(() => {
                 const tr = rowMap.get(climbingUserId);
                 tr?.classList.remove('sb-resolver-climbing-row');
-            }, 900);
+            }, CLIMB_HIGHLIGHT_MS);
         }
 
         scrollCursorIntoView(cursor);
     };
 
-    const nextStep = () => {
+    const applyReveal = () => {
         const cursor = findNextCursor(state.teams, state.problems);
         if (!cursor) return;
 
@@ -392,16 +400,19 @@ export function initializeResolver(root = document) {
 
             let solved = 0;
             let totalTime = 0;
+            let penaltyTimeTotal = 0;
             let lastSolvedTime = 0;
             for (const c of Object.values(team.cells || {})) {
                 if (c && c.is_solved) {
                     solved += 1;
+                    penaltyTimeTotal += Number(c.penalty_time ?? 0);
                     totalTime += Number(c.solved_time ?? 0) + Number(c.penalty_time ?? 0);
                     lastSolvedTime = Math.max(lastSolvedTime, Number(c.solved_time ?? 0));
                 }
             }
             team.problems_solved = solved;
             team.total_time = totalTime;
+            team.penalty_time = penaltyTimeTotal;
             team.last_solved_time = lastSolvedTime;
 
             recomputeFirstSolver(cursor.problemId);
@@ -425,7 +436,46 @@ export function initializeResolver(root = document) {
         renderAll({ animate: rankChanged, climbingUserId });
     };
 
+    const nextStep = () => {
+        if (isRevealing) return;
+        const cursor = findNextCursor(state.teams, state.problems);
+        if (!cursor) return;
+
+        const team = state.teams[cursor.teamIndex];
+        const cell = team.cells?.[String(cursor.problemId)];
+        if (!cell || cell.pending <= 0) return;
+
+        const tr = rowMap.get(cursor.userId);
+        const td = tr?.querySelector(`td[data-problem-id="${cursor.problemId}"]`);
+
+        if (revealDelayMs > 0 && td) {
+            isRevealing = true;
+            nextBtn?.setAttribute('aria-busy', 'true');
+            td.classList.add('sb-resolver-blinking-cell');
+            revealTimer = setTimeout(() => {
+                revealTimer = null;
+                isRevealing = false;
+                nextBtn?.removeAttribute('aria-busy');
+                td.classList.remove('sb-resolver-blinking-cell');
+                applyReveal();
+            }, revealDelayMs);
+            return;
+        }
+
+        applyReveal();
+    };
+
     const resetSimulation = () => {
+        if (revealTimer) {
+            clearTimeout(revealTimer);
+            revealTimer = null;
+        }
+        if (climbingTimer) {
+            clearTimeout(climbingTimer);
+            climbingTimer = null;
+        }
+        isRevealing = false;
+        nextBtn?.removeAttribute('aria-busy');
         state = cloneData(initialData);
         rowMap.clear();
         tbody.innerHTML = '';
@@ -434,6 +484,26 @@ export function initializeResolver(root = document) {
 
     nextBtn?.addEventListener('click', nextStep);
     resetBtn?.addEventListener('click', resetSimulation);
+
+    const setMaximized = active => {
+        doc.body?.classList.toggle('sb-resolver-maximized', active);
+        container.classList.toggle('sb-resolver--maximized', active);
+        if (maximizeBtn) {
+            maximizeBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            maximizeBtn.textContent = active
+                ? (maximizeBtn.dataset.labelOn || 'Restaurar placar')
+                : (maximizeBtn.dataset.labelOff || 'Maximizar placar');
+        }
+    };
+
+    maximizeBtn?.addEventListener('click', () => {
+        setMaximized(!doc.body?.classList.contains('sb-resolver-maximized'));
+        if (nextBtn && !nextBtn.disabled) {
+            nextBtn.focus({ preventScroll: true });
+        } else {
+            maximizeBtn.blur();
+        }
+    });
 
     if (projectorBtn) {
         const setProjector = active => {
@@ -452,6 +522,11 @@ export function initializeResolver(root = document) {
         const target = event.target;
         const tag = target?.tagName?.toUpperCase();
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+            return;
+        }
+
+        if (event.key === 'Escape' && doc.body?.classList.contains('sb-resolver-maximized')) {
+            setMaximized(false);
             return;
         }
 

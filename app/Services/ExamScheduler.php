@@ -71,18 +71,42 @@ class ExamScheduler
     /**
      * @param  array<int, int>  $schoolIds
      * @param  array<int, int>|null  $teamIds  Seleção explícita de times; quando null, usa os times elegíveis (legado).
+     * @param  int|null  $duration  Duração da prova em minutos; quando null, usa a duração do template.
+     * @param  int|null  $freezeMinutes  Minutos de congelamento antes do fim; quando null, usa o valor do template (limitado à duração).
      * @return array{contest: Contest, credentials: array<int, array{team: string, school: string, leader: string, username: string, password: string, members: string}>, links: array<int, array{team: string, school: string, leader: string, username: string, password: string, members: string}>}
      *
-     * @throws \InvalidArgumentException when the template has no problems, team_ids is invalid, or no team is eligible
+     * @throws \InvalidArgumentException when the template has no problems, team_ids/duration/freeze is invalid, or no team is eligible
      */
-    public function schedule(ExamTemplate $template, CarbonInterface $start, array $schoolIds, ?int $adminId, int $phase = 1, ?string $name = null, ?array $teamIds = null): array
-    {
+    public function schedule(
+        ExamTemplate $template,
+        CarbonInterface $start,
+        array $schoolIds,
+        ?int $adminId,
+        int $phase = 1,
+        ?string $name = null,
+        ?array $teamIds = null,
+        ?int $duration = null,
+        ?int $freezeMinutes = null,
+    ): array {
+        $effectiveDuration = $duration ?? (int) $template->duration;
+        $effectiveFreeze = $freezeMinutes ?? min((int) $template->freeze_minutes, $effectiveDuration);
+
+        if ($effectiveDuration < 1) {
+            throw new \InvalidArgumentException('A duração da prova deve ser de pelo menos 1 minuto.');
+        }
+        if ($effectiveFreeze < 0) {
+            throw new \InvalidArgumentException('O tempo de congelamento não pode ser negativo.');
+        }
+        if ($effectiveFreeze > $effectiveDuration) {
+            throw new \InvalidArgumentException('O tempo de congelamento não pode ser maior que a duração da prova.');
+        }
+
         $bankIds = $template->problems()->pluck('problem_bank.id')->all();
         if (! $bankIds) {
             throw new \InvalidArgumentException("O template {$template->code} não tem questões.");
         }
 
-        return DB::transaction(function () use ($template, $start, $schoolIds, $adminId, $phase, $name, $teamIds, $bankIds) {
+        return DB::transaction(function () use ($template, $start, $schoolIds, $adminId, $phase, $name, $teamIds, $bankIds, $effectiveDuration, $effectiveFreeze) {
             if ($teamIds !== null) {
                 $uniqueTeamIds = array_values(array_unique(array_map('intval', $teamIds)));
                 if ($uniqueTeamIds === []) {
@@ -120,8 +144,8 @@ class ExamScheduler
                 'name' => $this->uniqueName($name ?: $template->name.' — '.$start->format('d/m/Y H:i')),
                 'description' => null,
                 'start_time' => $start,
-                'duration' => $template->duration,
-                'freeze_time' => $template->freeze_minutes,
+                'duration' => $effectiveDuration,
+                'freeze_time' => $effectiveFreeze,
                 'penalty' => $template->penalty,
                 'max_file_size' => 100,
                 'is_active' => true,

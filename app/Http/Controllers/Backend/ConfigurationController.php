@@ -62,7 +62,7 @@ class ConfigurationController extends Controller
                 'description' => $request->input('description'),
                 'start_time' => $startsAt,
                 'duration' => 300, // 5 hours default
-                'freeze_time' => 60,
+                'freeze_time' => (int) config('scoreboard.default_freeze_minutes', 60),
                 'penalty' => 20,
                 'max_file_size' => 100,
                 'is_active' => true,

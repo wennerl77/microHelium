@@ -71,8 +71,19 @@ class FreezeWindow
      */
     public function covers(Contest $contest, Run $run): bool
     {
-        $siteId = $run->site_id !== null ? (int) $run->site_id : null;
+        return $this->coversAt(
+            $contest,
+            $run->site_id !== null ? (int) $run->site_id : null,
+            (int) $run->contest_time
+        );
+    }
 
+    /**
+     * Verdadeiro quando o instante em contest_time aconteceu depois do inicio
+     * do congelamento da sede informada.
+     */
+    public function coversAt(Contest $contest, ?int $siteId, int $contestTime): bool
+    {
         [$freezeMinutes, $cutoff] = $this->windowFor($contest, $siteId);
 
         // Zero quer dizer "sem congelamento", por sede (#276). E preciso
@@ -84,7 +95,7 @@ class FreezeWindow
             return false;
         }
 
-        return $this->clock->adjusted($contest, $siteId, (int) $run->contest_time) >= $cutoff;
+        return $this->clock->adjusted($contest, $siteId, $contestTime) >= $cutoff;
     }
 
     /**

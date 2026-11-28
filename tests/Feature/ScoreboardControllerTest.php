@@ -71,7 +71,7 @@ class ScoreboardControllerTest extends TestCase
         $content = $response->streamedContent();
 
         // Check for header
-        $this->assertStringContainsString('Posicao,Time,"Problemas Resolvidos",Penalidade', $content);
+        $this->assertStringContainsString('Posicao,Time,"Problemas Resolvidos","Tempo Total"', $content);
 
         // Check for data
         $this->assertStringContainsString('1,"Team CSV",0,0', $content);
@@ -403,6 +403,49 @@ class ScoreboardControllerTest extends TestCase
         $responseAdmin->assertStatus(200);
         $responseAdmin->assertViewHas('currentUserId', (int) $admin->user_id);
         $responseAdmin->assertViewHas('currentUserInScoreboard', false);
+    }
+
+    public function test_scoreboard_separates_total_time_from_error_penalty_in_view_and_entries(): void
+    {
+        $contest = Contest::factory()->running()->create([
+            'is_public' => true,
+            'penalty' => 20,
+        ]);
+        $site = Site::factory()->create(['contest_id' => $contest->id]);
+        $problemA = Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'A']);
+        $problemB = Problem::factory()->create(['contest_id' => $contest->id, 'short_name' => 'B']);
+        $yes = Answer::factory()->create(['contest_id' => $contest->id, 'short_name' => 'YES', 'is_accepted' => true]);
+        $no = Answer::factory()->create(['contest_id' => $contest->id, 'short_name' => 'NO', 'is_accepted' => false]);
+        $language = Language::factory()->create(['contest_id' => $contest->id]);
+
+        $teamNoErrors = $this->createTestUser(['fullname' => 'Clean Team', 'contest_id' => $contest->id, 'site_id' => $site->id]);
+        $teamWithError = $this->createTestUser(['fullname' => 'Penalty Team', 'contest_id' => $contest->id, 'site_id' => $site->id]);
+
+        // Clean Team: solves A at 24 min with 0 errors -> total_time = 24, penalty_time = 0
+        $this->recordJudgedRun($contest, $site, $teamNoErrors, $problemA, $language, 24, $yes);
+
+        // Penalty Team: 1 error on B at 10 min, then AC at 15 min -> total_time = 35, penalty_time = 20
+        $this->recordJudgedRun($contest, $site, $teamWithError, $problemB, $language, 10, $no);
+        $this->recordJudgedRun($contest, $site, $teamWithError, $problemB, $language, 15, $yes);
+
+        $response = $this->actingAs($teamNoErrors)->get('/scoreboard');
+
+        $response->assertOk();
+        $response->assertSeeText('Tempo Total');
+        $response->assertDontSee('sb-col-penalty', false);
+        $response->assertDontSee('sb-cell-penalty', false);
+        $response->assertSee('sb-legend-section', false);
+        $response->assertDontSee('sb-legend-disclosure', false);
+        $response->assertViewHas('entries', function (array $entries) use ($teamNoErrors, $teamWithError) {
+            $byUser = collect($entries)->keyBy('user_id');
+
+            return $byUser[$teamNoErrors->user_id]['total_time'] === 24
+                && $byUser[$teamNoErrors->user_id]['solved_time_total'] === 24
+                && $byUser[$teamNoErrors->user_id]['penalty_time'] === 0
+                && $byUser[$teamWithError->user_id]['total_time'] === 35
+                && $byUser[$teamWithError->user_id]['solved_time_total'] === 15
+                && $byUser[$teamWithError->user_id]['penalty_time'] === 20;
+        });
     }
 
     private function recordJudgedRun(

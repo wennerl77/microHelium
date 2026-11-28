@@ -64,16 +64,12 @@ class HomeController extends Controller
 
             if ($freeze) {
                 $acceptedSubmissions = $acceptedQuery
-                    ->select('runs.contest_id', 'runs.site_id', 'runs.contest_time')
+                    ->select('runs.site_id', 'runs.contest_time')
                     ->get()
                     ->reject(function ($row) use ($contest, $freeze) {
-                        $runStub = (new Run)->forceFill([
-                            'contest_id' => $row->contest_id,
-                            'site_id' => $row->site_id,
-                            'contest_time' => $row->contest_time,
-                        ]);
+                        $siteId = $row->site_id !== null ? (int) $row->site_id : null;
 
-                        return $freeze->covers($contest, $runStub);
+                        return $freeze->coversAt($contest, $siteId, (int) $row->contest_time);
                     })
                     ->count();
             } else {
@@ -103,23 +99,32 @@ class HomeController extends Controller
                     $withheldByFreeze = false;
 
                     if ($freeze) {
-                        $runStub = (new Run)->forceFill([
-                            'contest_id' => $submission->contest_id,
-                            'site_id' => $submission->site_id,
-                            'contest_time' => $submission->contest_time,
-                        ]);
-                        $withheldByFreeze = $freeze->covers($contest, $runStub);
+                        $siteId = $submission->site_id !== null ? (int) $submission->site_id : null;
+                        $withheldByFreeze = $freeze->coversAt($contest, $siteId, (int) $submission->contest_time);
                     }
 
-                    $withheld = ($withheldByVerification || $withheldByFreeze)
-                        && ! Run::viewerSeesWithheldVerdicts(auth()->user());
+                    $viewerSeesWithheld = Run::viewerSeesWithheldVerdicts(auth()->user());
+                    $submission->is_frozen = $withheldByFreeze && ! $viewerSeesWithheld;
+                    $withheld = ($withheldByVerification || $withheldByFreeze) && ! $viewerSeesWithheld;
 
                     if ($withheld) {
                         $submission->result = null;
                         $submission->status = 'judging';
                         $submission->answer_id = null;
                         $submission->judged_time = null;
+                        $submission->judge_id = null;
+                        $submission->judgehost_id = null;
+                        $submission->claimed_at = null;
+                        $submission->claim_token = null;
+                        $submission->reported_claim_token = null;
+                        $submission->auto_judge_ip = null;
+                        $submission->auto_judge_start = null;
+                        $submission->auto_judge_end = null;
                         $submission->auto_judge_result = null;
+                        $submission->measured_wall_ms = null;
+                        $submission->measured_cpu_ms = null;
+                        $submission->toolchain_version = null;
+                        $submission->toolchain_profile = null;
                         // The select above is `runs.*`, so the judged
                         // program's own output rides along -- and for a
                         // wrong answer that output IS the verdict, readable

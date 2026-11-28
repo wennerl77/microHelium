@@ -90,7 +90,7 @@ class Site extends Model
 
     public function getEffectiveFreezeTime(): int
     {
-        return $this->freeze_time ?? $this->contest->getAttributes()['freeze_time'];
+        return (int) ($this->freeze_time ?? $this->contest->getAttributes()['freeze_time'] ?? config('scoreboard.default_freeze_minutes', 60));
     }
 
     /**

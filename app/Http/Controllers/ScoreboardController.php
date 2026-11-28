@@ -79,7 +79,7 @@ class ScoreboardController extends Controller
         $callback = function () use ($entries) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-            fputcsv($file, ['Posicao', 'Time', 'Problemas Resolvidos', 'Penalidade']);
+            fputcsv($file, ['Posicao', 'Time', 'Problemas Resolvidos', 'Tempo Total']);
             foreach ($entries as $entry) {
                 $name = $entry['user']->fullname ?? ('Usuario #'.$entry['user_id']);
 

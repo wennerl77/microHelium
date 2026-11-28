@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Contest;
 use App\Models\Problem;
+use App\Models\Score;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -426,5 +427,40 @@ class ProblemControllerTest extends TestCase
         $this->actingAs($admin)
             ->get("/exercise/{$problem->id}/enunciado")
             ->assertOk();
+    }
+
+    public function test_exercises_index_does_not_show_solved_column_or_reveal_frozen_solves(): void
+    {
+        $contest = Contest::factory()->running()->create([
+            'is_public' => true,
+            'start_time' => now()->subMinutes(270),
+            'duration' => 300,
+            'freeze_time' => 60,
+            'unfrozen_at' => null,
+        ]);
+        $problem = Problem::factory()->create([
+            'contest_id' => $contest->id,
+            'short_name' => 'A',
+            'name' => 'Problema Congelado',
+        ]);
+        $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
+
+        Score::create([
+            'contest_id' => $contest->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problem->id,
+            'attempts' => 1,
+            'is_solved' => true,
+            'solved_time' => 260,
+            'penalty_time' => 0,
+        ]);
+
+        $response = $this->actingAs($team)->get(route('exercises'));
+
+        $response->assertOk();
+        $response->assertSeeText('Problema Congelado');
+        $response->assertDontSeeText('Resolvido');
+        $response->assertDontSeeText('Sim');
+        $response->assertViewMissing('solvedProblemIds');
     }
 }

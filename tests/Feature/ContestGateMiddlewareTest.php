@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Contest;
 use App\Models\Problem;
+use App\Services\ContestClock;
+use App\Support\ContestClockPayload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -29,7 +31,7 @@ class ContestGateMiddlewareTest extends TestCase
                 ->assertViewIs('contest-gate')
                 ->assertSee('<pato-stage></pato-stage>', false)
                 ->assertSee('<contest-timer', false)
-                ->assertSee(':reload-on-transition="true"', false)
+                ->assertSee('data-reload-on-transition="true"', false)
                 ->assertSee(route('logout'), false)
                 ->assertDontSee('id="sidebar"', false);
         }
@@ -150,12 +152,21 @@ class ContestGateMiddlewareTest extends TestCase
         $problem = Problem::factory()->create(['contest_id' => $contest->id]);
 
         $team = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'team']);
+        $spectator = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'score']);
         $admin = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'admin']);
 
         $this->assertFalse($contest->maySeeProblems($team));
+        $this->assertFalse($contest->maySeeProblems($spectator));
         $this->assertTrue($contest->maySeeProblems($admin));
 
         Sanctum::actingAs($team);
+        $this->getJson('/api/problems')->assertStatus(403)->assertJsonPath('state', 'ended');
+        $this->getJson("/api/problems/{$problem->id}")->assertStatus(403);
+        $this->getJson("/api/problems/{$problem->id}/download")->assertStatus(403);
+        $this->postJson('/api/runs', [])->assertStatus(403);
+        $this->getJson("/api/contests/{$contest->id}/scoreboard")->assertStatus(403);
+
+        Sanctum::actingAs($spectator);
         $this->getJson('/api/problems')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson("/api/problems/{$problem->id}")->assertNotFound();
         $this->getJson("/api/problems/{$problem->id}/download")->assertNotFound();
@@ -163,5 +174,44 @@ class ContestGateMiddlewareTest extends TestCase
         Sanctum::actingAs($admin);
         $this->getJson('/api/problems')->assertOk()->assertJsonCount(1, 'data');
         $this->getJson("/api/problems/{$problem->id}")->assertOk();
+    }
+
+    public function test_contest_edit_renders_numeric_freeze_time_and_scoreboard_shows_staff_freeze_notice(): void
+    {
+        $contest = Contest::factory()->create([
+            'is_active' => true,
+            'is_public' => true,
+            'is_practice' => false,
+            'start_time' => now()->subMinutes(55),
+            'duration' => 60,
+            'freeze_time' => 10,
+        ]);
+
+        $admin = $this->createTestUser(['contest_id' => $contest->id, 'user_type' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('backend.contest.edit', $contest->id))
+            ->assertOk()
+            ->assertSee('value="10"', false);
+
+        $this->actingAs($admin)
+            ->get(route('scoreboard', ['contest_id' => $contest->id]))
+            ->assertOk()
+            ->assertSee('Placar congelado para competidores e público');
+    }
+
+    public function test_scoreboard_default_freeze_minutes_config_defaults_to_60_and_is_used_as_fallback(): void
+    {
+        $this->assertSame(60, config('scoreboard.default_freeze_minutes'));
+
+        config(['scoreboard.default_freeze_minutes' => 15]);
+
+        $contestWithNullFreeze = Contest::factory()->make(['freeze_time' => null, 'duration' => 60]);
+        $contestWithZeroFreeze = Contest::factory()->make(['freeze_time' => 0, 'duration' => 60]);
+
+        $clock = app(ContestClock::class);
+        $this->assertSame(15, $clock->freezeMinutesFor($contestWithNullFreeze, null));
+        $this->assertSame(0, $clock->freezeMinutesFor($contestWithZeroFreeze, null));
+        $this->assertSame(15, ContestClockPayload::forContest($contestWithNullFreeze)['freeze_time']);
     }
 }

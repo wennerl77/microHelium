@@ -23,11 +23,66 @@ use RuntimeException;
  */
 class RunSubmissionService
 {
+    public const SUBMISSION_COOLDOWN_SECONDS = 60;
+
+    public function cooldownSeconds(): int
+    {
+        return max(0, (int) config('autojudge.submission_cooldown_seconds', self::SUBMISSION_COOLDOWN_SECONDS));
+    }
+
+    public function cooldownRemainingSeconds(Contest $contest, User $user, bool $lockForUpdate = false): int
+    {
+        if ($user->isAdmin() || $user->isJudge()) {
+            return 0;
+        }
+
+        $cooldownSeconds = $this->cooldownSeconds();
+        if ($cooldownSeconds <= 0) {
+            return 0;
+        }
+
+        $query = Run::query()
+            ->where('contest_id', $contest->id)
+            ->where('user_id', $user->user_id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $latestRun = $query->first(['id', 'created_at']);
+        if (! $latestRun || ! $latestRun->created_at) {
+            return 0;
+        }
+
+        $elapsedSeconds = max(0, now()->getTimestamp() - $latestRun->created_at->getTimestamp());
+
+        if ($elapsedSeconds >= $cooldownSeconds) {
+            return 0;
+        }
+
+        return max(1, $cooldownSeconds - $elapsedSeconds);
+    }
+
+    /**
+     * @throws SubmissionCooldownException
+     */
+    public function enforceCooldown(Contest $contest, User $user, bool $lockForUpdate = false): void
+    {
+        $remaining = $this->cooldownRemainingSeconds($contest, $user, $lockForUpdate);
+
+        if ($remaining > 0) {
+            throw new SubmissionCooldownException($remaining);
+        }
+    }
+
     /**
      * @param  bool  $rejectDuplicateSource  Refuse an identical resubmission
      *                                       (almost always a double-click that pollutes the scoreboard).
      *
      * @throws DuplicateSubmissionException
+     * @throws SubmissionCooldownException
      */
     public function submit(
         Contest $contest,
@@ -61,6 +116,8 @@ class RunSubmissionService
                         throw new RuntimeException("DUPLICATE:{$duplicate->run_number}");
                     }
                 }
+
+                $this->enforceCooldown($contest, $user, lockForUpdate: true);
 
                 // Lock the site's existing runs so two concurrent submissions
                 // can't compute the same MAX(run_number)+1 and collide on the

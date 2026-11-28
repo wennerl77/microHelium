@@ -21,6 +21,7 @@ export default {
         contest: { type: Object, default: null },
         controlled: { type: Boolean, default: false },
         reloadOnTransition: { type: Boolean, default: false },
+        reloadOnFreeze: { type: Boolean, default: false },
     },
     data() {
         const isControlled = this.controlled || this.contest !== null;
@@ -29,6 +30,7 @@ export default {
             clockOffset: 0,
             timer: null,
             refresh: null,
+            reloadTimer: null,
             contestData: isControlled ? this.contest : null,
             loading: !isControlled,
             failed: false,
@@ -55,6 +57,12 @@ export default {
                 this.triggerReload();
             }
         },
+        frozen(isFrozen, wasFrozen) {
+            if (!this.reloadOnFreeze) return;
+            if (wasFrozen === false && isFrozen === true) {
+                this.triggerReload();
+            }
+        },
     },
     computed: {
         contestStartTime() { return this.contestData?.start_time ?? this.startTime; },
@@ -67,8 +75,15 @@ export default {
         ended() { return this.contestData?.is_finalized === true || (this.contestData?.is_running === false && Date.parse(this.contestData?.server_time) >= this.start) || this.now >= this.end; },
         phase() { return !this.hasContest ? null : this.upcoming ? 'upcoming' : this.ended ? 'ended' : 'live'; },
         frozen() {
-            if (typeof this.contestData?.is_frozen === 'boolean') return this.contestData.is_frozen;
-            return this.freezeTime > 0 && this.elapsed >= (this.contestDuration - this.freezeTime) * 60;
+            if (this.contestData?.is_unfrozen === true) return false;
+            if (typeof this.contestData?.is_frozen === 'boolean') {
+                if (this.contestData.is_frozen) return true;
+                if (this.contestData?.is_unfrozen !== false) return false;
+            }
+            if (!this.hasContest || this.upcoming) return false;
+            const freezeMinutes = Number(this.contestData?.freeze_time ?? this.freezeTime ?? 0);
+            if (!(freezeMinutes > 0)) return false;
+            return this.now >= this.end - freezeMinutes * 60000;
         },
         remainingSeconds() { return this.ended ? 0 : this.upcoming ? -this.elapsed : Math.max(0, Math.ceil((this.end - this.now) / 1000)); },
         statusLabel() { return this.contestData?.is_finalized ? t('Competição finalizada') : this.upcoming ? t('Começa em') : this.ended ? t('Competição encerrada') : t('Tempo restante'); },
@@ -79,21 +94,49 @@ export default {
         },
     },
     mounted() {
+        const shouldPoll = (!this.controlled && this.contest === null) || this.reloadOnTransition || this.reloadOnFreeze;
         if (!this.controlled && this.contest === null) {
             this.fetchContestData();
-            this.refresh = setInterval(this.fetchContestData, 60000);
+        }
+        if (shouldPoll) {
+            const jitterMs = Math.floor(Math.random() * 5000);
+            this.refresh = setInterval(this.fetchContestData, 60000 + jitterMs);
         }
         this.timer = setInterval(() => { this.now = Date.now() + this.clockOffset; }, 1000);
     },
-    beforeUnmount() { clearInterval(this.timer); clearInterval(this.refresh); this.request?.abort(); },
+    beforeUnmount() { clearInterval(this.timer); clearInterval(this.refresh); clearTimeout(this.reloadTimer); this.request?.abort(); },
     methods: {
         t,
-        triggerReload() {
-            if (this.reloading) return;
-            this.reloading = true;
+        performReload() {
             if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
                 window.location.reload();
             }
+        },
+        triggerReload() {
+            if (this.reloading) return;
+            this.reloading = true;
+            const jitterMs = 150 + Math.floor(Math.random() * 1050);
+            this.reloadTimer = setTimeout(async () => {
+                if (this.reloadOnTransition && this.phase === 'live') {
+                    try {
+                        const response = await fetch('/api/contest/current', { headers: { Accept: 'application/json' } });
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data?.is_running === false && Date.parse(data?.server_time) < Date.parse(data?.start_time)) {
+                                this.contestData = data;
+                                const serverTime = Date.parse(data?.server_time);
+                                this.clockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
+                                this.now = Date.now() + this.clockOffset;
+                                this.reloading = false;
+                                return;
+                            }
+                        }
+                    } catch {
+                        // Fall through to reload on transient network failure.
+                    }
+                }
+                this.performReload();
+            }, jitterMs);
         },
         async fetchContestData() {
             this.request?.abort();

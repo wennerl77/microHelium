@@ -159,7 +159,7 @@ class ContestClock
 
         return $site !== null
             ? $site->getEffectiveFreezeTime()
-            : (int) ($contest->getAttributes()['freeze_time'] ?? 0);
+            : (int) ($contest->getAttributes()['freeze_time'] ?? config('scoreboard.default_freeze_minutes', 60));
     }
 
     /**

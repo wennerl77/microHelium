@@ -225,7 +225,7 @@ class Run extends Model
      */
     public static function viewerSeesWithheldVerdicts(?User $viewer): bool
     {
-        return (bool) ($viewer?->isAdmin() || $viewer?->isJudge() || $viewer?->isStaff() || $viewer?->isSite());
+        return (bool) $viewer?->isAdmin();
     }
 
     /**

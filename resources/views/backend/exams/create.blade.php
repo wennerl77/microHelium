@@ -76,6 +76,40 @@
                 </p>
             </div>
 
+            <div class="max-w-md">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="duration" class="block text-sm font-medium text-foreground mb-1">Duração (minutos)</label>
+                        <input
+                            id="duration"
+                            type="number"
+                            name="duration"
+                            min="1"
+                            max="10080"
+                            required
+                            value="{{ old('duration', $template->duration) }}"
+                            class="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground text-sm tabular-nums focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                    </div>
+                    <div>
+                        <label for="freeze_minutes" class="block text-sm font-medium text-foreground mb-1">Congelar placar (min antes do fim)</label>
+                        <input
+                            id="freeze_minutes"
+                            type="number"
+                            name="freeze_minutes"
+                            min="0"
+                            max="10080"
+                            required
+                            value="{{ old('freeze_minutes', $template->freeze_minutes) }}"
+                            class="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground text-sm tabular-nums focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                    </div>
+                </div>
+                <p class="text-xs text-muted-foreground mt-1.5">
+                    Valores pré-preenchidos a partir do template ({{ $template->duration }} min de duração, {{ $template->freeze_minutes }} min de congelamento). Altere para personalizar apenas esta prova; use <strong>0</strong> no congelamento para não congelar o placar.
+                </p>
+            </div>
+
             <fieldset class="space-y-3">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <legend class="text-sm font-medium text-foreground">Escolas participantes</legend>

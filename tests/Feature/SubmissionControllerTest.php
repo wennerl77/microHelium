@@ -121,37 +121,67 @@ class SubmissionControllerTest extends TestCase
             'auto_judge_result' => 'AC',
             'auto_judge_stdout' => 'secret output',
             'auto_judge_stderr' => 'secret err',
+            'measured_wall_ms' => 420,
+            'measured_cpu_ms' => 380,
+            'auto_judge_start' => now()->subSeconds(5),
+            'auto_judge_end' => now(),
+        ]);
+
+        $postFreezePendingRun = Run::factory()->create([
+            'contest_id' => $contest->id,
+            'site_id' => $site->id,
+            'user_id' => $team->user_id,
+            'problem_id' => $problem->id,
+            'language_id' => $language->id,
+            'answer_id' => null,
+            'status' => 'pending',
+            'contest_time' => 15500,
         ]);
 
         // Durante o freeze: apenas o envio pré-freeze aparece como AC; pós-freeze fica mascarado
+        // e exibe "Placar congelado" no lugar de "Em avaliação".
         $response = $this->actingAs($team)->get(route('submissions'));
         $response->assertStatus(200);
-        $response->assertViewHas('totalCount', 2);
+        $response->assertSeeText('Placar congelado');
+        $response->assertDontSeeText('Em avaliação');
+        $response->assertViewHas('totalCount', 3);
         $response->assertViewHas('acceptedCount', 1);
-        $response->assertViewHas('submissions', function ($submissions) use ($preFreezeRun, $postFreezeRun) {
+        $response->assertViewHas('submissions', function ($submissions) use ($preFreezeRun, $postFreezeRun, $postFreezePendingRun) {
             $pre = $submissions->firstWhere('id', $preFreezeRun->id);
             $post = $submissions->firstWhere('id', $postFreezeRun->id);
+            $postPending = $submissions->firstWhere('id', $postFreezePendingRun->id);
 
             return $pre->status === 'judged'
                 && $pre->result === 'AC'
+                && $pre->is_frozen === false
                 && $post->status === 'judging'
+                && $post->is_frozen === true
                 && $post->result === null
                 && $post->answer_id === null
                 && $post->auto_judge_result === null
                 && $post->auto_judge_stdout === null
-                && $post->auto_judge_stderr === null;
+                && $post->auto_judge_stderr === null
+                && $post->measured_wall_ms === null
+                && $post->measured_cpu_ms === null
+                && $post->auto_judge_start === null
+                && $post->auto_judge_end === null
+                && $postPending->status === 'judging'
+                && $postPending->is_frozen === true;
         });
 
-        // Após o descongelamento: ambos aparecem com veredito real
+        // Após o descongelamento: veredito real aparece e "Placar congelado" some
         $contest->update(['unfrozen_at' => now()]);
 
         $afterUnfreeze = $this->actingAs($team)->get(route('submissions'));
         $afterUnfreeze->assertStatus(200);
+        $afterUnfreeze->assertDontSeeText('Placar congelado');
         $afterUnfreeze->assertViewHas('acceptedCount', 2);
         $afterUnfreeze->assertViewHas('submissions', function ($submissions) use ($postFreezeRun) {
             $post = $submissions->firstWhere('id', $postFreezeRun->id);
 
-            return $post->status === 'judged' && $post->result === 'AC';
+            return $post->status === 'judged'
+                && $post->result === 'AC'
+                && $post->is_frozen === false;
         });
     }
 }

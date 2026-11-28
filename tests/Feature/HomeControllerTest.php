@@ -113,10 +113,13 @@ class HomeControllerTest extends TestCase
             'auto_judge_result' => 'AC',
             'auto_judge_stdout' => 'secret',
             'auto_judge_stderr' => 'secret',
+            'auto_judge_start' => now()->subSeconds(4),
+            'auto_judge_end' => now(),
         ]);
 
         $response = $this->actingAs($team)->get('/home');
         $response->assertStatus(200);
+        $response->assertSeeText('Placar congelado');
         $response->assertViewHas('totalSubmissions', 2);
         $response->assertViewHas('acceptedSubmissions', 1);
         $response->assertViewHas('recentSubmissions', function ($recent) use ($preFreezeRun, $postFreezeRun) {
@@ -125,7 +128,10 @@ class HomeControllerTest extends TestCase
 
             return $pre->status === 'judged'
                 && $pre->result === 'AC'
+                && $pre->is_frozen === false
                 && $post->status === 'judging'
+                && $post->is_frozen === true
+                && $post->time === null
                 && $post->result === null
                 && $post->answer_id === null
                 && $post->auto_judge_result === null
@@ -137,11 +143,12 @@ class HomeControllerTest extends TestCase
 
         $afterUnfreeze = $this->actingAs($team)->get('/home');
         $afterUnfreeze->assertStatus(200);
+        $afterUnfreeze->assertDontSeeText('Placar congelado');
         $afterUnfreeze->assertViewHas('acceptedSubmissions', 2);
         $afterUnfreeze->assertViewHas('recentSubmissions', function ($recent) use ($postFreezeRun) {
             $post = $recent->firstWhere('id', $postFreezeRun->id);
 
-            return $post->status === 'judged' && $post->result === 'AC';
+            return $post->status === 'judged' && $post->result === 'AC' && $post->is_frozen === false;
         });
     }
 }

@@ -12,7 +12,8 @@
                 <p class="text-sm text-muted-foreground mt-0.5">
                     Template: <strong class="text-foreground">{{ $contest->examTemplate?->code ?? 'N/A' }}</strong> · 
                     Início: <strong class="text-foreground">{{ $contest->start_time?->format('d/m/Y H:i') }}</strong> · 
-                    Duração: <strong class="text-foreground">{{ $contest->duration }} min</strong>
+                    Duração: <strong class="text-foreground">{{ $contest->duration }} min</strong> ·
+                    Congelamento: <strong class="text-foreground">{{ (int) ($contest->getRawOriginal('freeze_time') ?? 0) }} min</strong>
                 </p>
             </div>
 

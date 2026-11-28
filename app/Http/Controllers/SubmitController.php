@@ -8,7 +8,7 @@ use App\Models\Problem;
 use App\Services\ContestClock;
 use App\Services\DuplicateSubmissionException;
 use App\Services\RunSubmissionService;
-use App\Support\SourceFilename;
+use App\Services\SubmissionCooldownException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -48,6 +48,7 @@ class SubmitController extends Controller
         return view('exercises.submit', [
             'problem' => $problem,
             'languages' => $languages,
+            'cooldownRemainingSeconds' => $this->submissions->cooldownRemainingSeconds($problem->contest, auth()->user()),
         ]);
     }
 
@@ -146,6 +147,15 @@ class SubmitController extends Controller
                 source: $sourceContent,
                 rejectDuplicateSource: true,
             );
+        } catch (SubmissionCooldownException $e) {
+            return back()
+                ->withInput($request->except('source_file'))
+                ->with('submission_cooldown', [
+                    'retry_after' => $e->retryAfterSeconds,
+                    'message' => __('Você deve esperar pelo menos um minuto para enviar outra submissão. Aguarde :seconds segundos para enviar novamente.', [
+                        'seconds' => $e->retryAfterSeconds,
+                    ]),
+                ]);
         } catch (DuplicateSubmissionException $e) {
             // Issue #397 -- a mesma frase da excecao, mas traduzivel: a
             // excecao tambem serve a API, cuja resposta nao muda de idioma.

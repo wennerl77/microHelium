@@ -27,6 +27,7 @@
                 Template: <strong>{{ $contest->examTemplate?->name ?? '—' }}</strong> ·
                 Início: <strong>{{ $contest->start_time?->format('d/m/Y H:i') ?? '—' }}</strong> ·
                 Duração: <strong>{{ $contest->duration }} min</strong> ·
+                Congelamento: <strong>{{ (int) ($contest->getRawOriginal('freeze_time') ?? 0) }} min</strong> ·
                 Times: <strong>{{ $contest->examParticipations->count() }}</strong> ·
                 Submissões: <strong>{{ $totalRuns }}</strong>
             </p>

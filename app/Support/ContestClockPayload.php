@@ -34,7 +34,7 @@ class ContestClockPayload
             'duration' => $contest->duration,
             'end_time' => $endTime?->toIso8601String(),
             'server_time' => $now->toIso8601String(),
-            'freeze_time' => $contest->getRawOriginal('freeze_time') ?? 60,
+            'freeze_time' => $contest->getRawOriginal('freeze_time') ?? (int) config('scoreboard.default_freeze_minutes', 60),
             'is_running' => $clock->isRunningFor($contest, null),
             'is_frozen' => $clock->isFrozenForAnyone($contest),
             'is_ended' => $endTime !== null && $now->gt($endTime),

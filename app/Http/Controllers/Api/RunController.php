@@ -12,14 +12,19 @@ use App\Models\Problem;
 use App\Models\Run;
 use App\Models\Score;
 use App\Services\ContestClock;
+use App\Services\RunSubmissionService;
+use App\Services\SubmissionCooldownException;
 use App\Support\SourceFilename;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RunController extends Controller
 {
+    public function __construct(private RunSubmissionService $submissions) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = auth()->user();
@@ -105,42 +110,61 @@ class RunController extends Controller
         $file = $request->file('source_file');
         $sourceHash = hash_file('sha256', $file->path());
 
-        // Check for duplicate submission
-        $duplicate = Run::where('contest_id', $contest->id)
-            ->where('user_id', $user->user_id)
-            ->where('problem_id', $problem->id)
-            ->where('source_hash', $sourceHash)
-            ->first();
+        try {
+            $run = DB::transaction(function () use ($contest, $user, $problem, $language, $file, $sourceHash) {
+                // Check for duplicate submission
+                $duplicate = Run::where('contest_id', $contest->id)
+                    ->where('user_id', $user->user_id)
+                    ->where('problem_id', $problem->id)
+                    ->where('source_hash', $sourceHash)
+                    ->lockForUpdate()
+                    ->first();
 
-        if ($duplicate) {
+                if ($duplicate) {
+                    return $duplicate->run_number;
+                }
+
+                $this->submissions->enforceCooldown($contest, $user, lockForUpdate: true);
+
+                // Store source file
+                $path = $file->store("runs/{$contest->id}/{$user->user_id}");
+
+                // Create run
+                return Run::create([
+                    'contest_id' => $contest->id,
+                    'site_id' => $user->site_id ?? $contest->sites()->value('id'),
+                    'user_id' => $user->user_id,
+                    'problem_id' => $problem->id,
+                    'language_id' => $language->id,
+                    'run_number' => Run::getNextRunNumber($contest->id, $user->site_id ?? 1),
+                    // Issue #311 -- o mesmo saneamento do formulario web, que este
+                    // caminho nao tinha. A validacao acima e `required|file|max:N`:
+                    // nao ha regra nenhuma sobre o NOME, e o valor bruto seguia
+                    // daqui para `{source}`/`{classname}` na linha que o
+                    // AutoJudgeService entrega a `bash -c`.
+                    'filename' => SourceFilename::sanitize($file->getClientOriginalName()),
+                    'source_file' => $path,
+                    'source_hash' => $sourceHash,
+                    'contest_time' => $contest->getContestTime(),
+                    'status' => 'pending',
+                ]);
+            });
+        } catch (SubmissionCooldownException $e) {
             return response()->json([
-                'error' => 'Duplicate submission detected',
-                'existing_run' => $duplicate->run_number,
-            ], 422);
+                'error' => __('Você deve esperar pelo menos um minuto para enviar outra submissão.'),
+                'message' => __('Você deve esperar pelo menos um minuto para enviar outra submissão. Tente novamente em :seconds segundos.', [
+                    'seconds' => $e->retryAfterSeconds,
+                ]),
+                'retry_after' => $e->retryAfterSeconds,
+            ], 429)->header('Retry-After', (string) $e->retryAfterSeconds);
         }
 
-        // Store source file
-        $path = $file->store("runs/{$contest->id}/{$user->user_id}");
-
-        // Create run
-        $run = Run::create([
-            'contest_id' => $contest->id,
-            'site_id' => $user->site_id ?? $contest->sites()->first()->id,
-            'user_id' => $user->user_id,
-            'problem_id' => $problem->id,
-            'language_id' => $language->id,
-            'run_number' => Run::getNextRunNumber($contest->id, $user->site_id ?? 1),
-            // Issue #311 -- o mesmo saneamento do formulario web, que este
-            // caminho nao tinha. A validacao acima e `required|file|max:N`:
-            // nao ha regra nenhuma sobre o NOME, e o valor bruto seguia
-            // daqui para `{source}`/`{classname}` na linha que o
-            // AutoJudgeService entrega a `bash -c`.
-            'filename' => SourceFilename::sanitize($file->getClientOriginalName()),
-            'source_file' => $path,
-            'source_hash' => $sourceHash,
-            'contest_time' => $contest->getContestTime(),
-            'status' => 'pending',
-        ]);
+        if (is_int($run) || is_string($run)) {
+            return response()->json([
+                'error' => 'Duplicate submission detected',
+                'existing_run' => $run,
+            ], 422);
+        }
 
         ContestLog::info($contest->id, "Run #{$run->run_number} submitted", [
             'user_id' => $user->user_id,

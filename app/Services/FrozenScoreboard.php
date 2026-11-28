@@ -130,6 +130,8 @@ class FrozenScoreboard
         $problems = [];
         $solved = 0;
         $totalTime = 0;
+        $solvedTimeTotal = 0;
+        $penaltyTimeTotal = 0;
         $lastSolvedTime = 0;
 
         foreach ($teamRuns->groupBy('problem_id') as $problemId => $attempts) {
@@ -141,6 +143,8 @@ class FrozenScoreboard
 
             if ($cell['is_solved']) {
                 $solved++;
+                $solvedTimeTotal += $cell['solved_time'];
+                $penaltyTimeTotal += $cell['penalty_time'];
                 $totalTime += $cell['solved_time'] + $cell['penalty_time'];
                 // Issue #316 -- o terceiro criterio: o minuto do ultimo AC,
                 // sem penalidade. Calculado do que o congelamento MOSTRA,
@@ -159,6 +163,8 @@ class FrozenScoreboard
             'user_id' => (int) $user->user_id,
             'problems_solved' => $solved,
             'total_time' => $totalTime,
+            'solved_time_total' => $solvedTimeTotal,
+            'penalty_time' => $penaltyTimeTotal,
             'last_solved_time' => $lastSolvedTime,
             'problems' => collect($problems),
         ];

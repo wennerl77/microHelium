@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\Problem;
-use App\Models\Score;
 use App\Support\ContestClockPayload;
 use App\Support\ContestResolver;
 use Helium\User;
@@ -76,20 +75,11 @@ class ProblemController extends Controller
             ? $contest->problems()->with('statement')->orderBy('short_name')->get()
             : collect();
 
-        $solvedProblemIds = collect();
-        if ($contest && ! $notStartedYet && auth()->check()) {
-            $solvedProblemIds = Score::where('contest_id', $contest->id)
-                ->where('user_id', auth()->id())
-                ->where('is_solved', true)
-                ->pluck('problem_id');
-        }
-
         return view('exercises.index', [
             'contest' => $contest,
             'contests' => $contests,
             'contestClock' => $contest ? ContestClockPayload::forContest($contest) : null,
             'problems' => $problems,
-            'solvedProblemIds' => $solvedProblemIds,
             'notStartedYet' => $notStartedYet,
         ]);
     }

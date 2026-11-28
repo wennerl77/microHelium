@@ -68,6 +68,8 @@ class ExamScheduleController extends Controller
                 'start_date' => $request->has('start_date') ? 'required|date_format:Y-m-d' : 'nullable',
                 'start_time' => 'required',
                 'combined_start' => 'required|date|after:now',
+                'duration' => $request->has('duration') ? 'required|integer|min:1|max:10080' : 'nullable|integer|min:1|max:10080',
+                'freeze_minutes' => $request->has('freeze_minutes') ? 'required|integer|min:0|max:10080' : 'nullable|integer|min:0|max:10080',
                 'school_ids' => 'required|array|min:1',
                 'school_ids.*' => 'integer|exists:schools,id',
                 'team_ids' => 'required|array|min:1',
@@ -82,6 +84,14 @@ class ExamScheduleController extends Controller
                 'combined_start.required' => 'A data e o horário de início são obrigatórios.',
                 'combined_start.date' => 'A data e horário informados são inválidos.',
                 'combined_start.after' => 'O horário de início deve ser posterior ao horário atual do servidor ('.now()->format('H:i').').',
+                'duration.required' => 'A duração da prova é obrigatória.',
+                'duration.integer' => 'A duração da prova deve ser um número inteiro em minutos.',
+                'duration.min' => 'A duração da prova deve ser de pelo menos 1 minuto.',
+                'duration.max' => 'A duração da prova não pode ultrapassar 10080 minutos (7 dias).',
+                'freeze_minutes.required' => 'O tempo de congelamento é obrigatório (use 0 para desativar).',
+                'freeze_minutes.integer' => 'O tempo de congelamento deve ser um número inteiro em minutos.',
+                'freeze_minutes.min' => 'O tempo de congelamento não pode ser negativo.',
+                'freeze_minutes.max' => 'O tempo de congelamento não pode ultrapassar 10080 minutos.',
                 'school_ids.required' => 'Selecione ao menos uma escola participante.',
                 'school_ids.min' => 'Selecione ao menos uma escola participante.',
                 'team_ids.required' => 'Selecione ao menos um time para agendar a prova.',
@@ -90,19 +100,49 @@ class ExamScheduleController extends Controller
             ]
         );
 
+        $validator->after(function ($validator) use ($request): void {
+            if ($validator->errors()->hasAny(['template_id', 'duration', 'freeze_minutes'])) {
+                return;
+            }
+            if (! $request->filled('freeze_minutes')) {
+                return;
+            }
+
+            $template = ExamTemplate::find($request->input('template_id'));
+            if (! $template) {
+                return;
+            }
+
+            $effectiveDuration = $request->filled('duration')
+                ? (int) $request->input('duration')
+                : (int) $template->duration;
+
+            if ((int) $request->input('freeze_minutes') > $effectiveDuration) {
+                $validator->errors()->add(
+                    'freeze_minutes',
+                    'O tempo de congelamento não pode ser maior que a duração da prova.'
+                );
+            }
+        });
+
         if ($validator->fails()) {
             return back()->withInput()->withErrors($validator);
         }
 
         $data = $validator->validated();
+        $template = ExamTemplate::findOrFail($data['template_id']);
+        $duration = isset($data['duration']) ? (int) $data['duration'] : null;
+        $freezeMinutes = isset($data['freeze_minutes']) ? (int) $data['freeze_minutes'] : null;
 
         try {
             $result = $scheduler->schedule(
-                ExamTemplate::findOrFail($data['template_id']),
+                $template,
                 Carbon::parse($combinedStart),
                 $data['school_ids'],
                 $request->user()->user_id,
                 teamIds: $data['team_ids'],
+                duration: $duration,
+                freezeMinutes: $freezeMinutes,
             );
         } catch (\InvalidArgumentException $e) {
             return back()->withInput()->withErrors(['team_ids' => $e->getMessage()]);

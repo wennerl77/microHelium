@@ -70,7 +70,7 @@
                         <label for="freeze_time" class="block text-sm font-medium text-foreground mb-2">Congelamento (minutos antes do fim)</label>
                         <input id="freeze_time" type="number" name="freeze_time" min="0"
                             class="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            value="{{ old('freeze_time', $contest->freeze_time ?? 60) }}">
+                            value="{{ old('freeze_time', $contest instanceof \App\Models\Contest ? ($contest->getRawOriginal('freeze_time') ?? config('scoreboard.default_freeze_minutes', 60)) : ($contest->freeze_time ?? config('scoreboard.default_freeze_minutes', 60))) }}">
                     </div>
                 </div>
                 <div>

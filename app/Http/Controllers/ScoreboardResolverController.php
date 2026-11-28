@@ -127,6 +127,7 @@ class ScoreboardResolverController extends Controller
                 'rank' => (int) $row['rank'],
                 'problems_solved' => (int) $row['problems_solved'],
                 'total_time' => (int) $row['total_time'],
+                'penalty_time' => (int) ($row['penalty_time'] ?? 0),
                 'last_solved_time' => (int) $row['last_solved_time'],
                 'cells' => $cells,
             ];
@@ -167,6 +168,7 @@ class ScoreboardResolverController extends Controller
         $problems = [];
         $solved = 0;
         $totalTime = 0;
+        $penaltyTimeTotal = 0;
         $lastSolvedTime = 0;
 
         foreach ($teamRuns->groupBy('problem_id') as $problemId => $attempts) {
@@ -178,6 +180,7 @@ class ScoreboardResolverController extends Controller
 
             if ($cell['is_solved']) {
                 $solved++;
+                $penaltyTimeTotal += $cell['penalty_time'];
                 $totalTime += $cell['solved_time'] + $cell['penalty_time'];
                 $lastSolvedTime = max($lastSolvedTime, (int) $cell['solved_time']);
             }
@@ -191,6 +194,7 @@ class ScoreboardResolverController extends Controller
             'user_id' => (int) $user->user_id,
             'problems_solved' => $solved,
             'total_time' => $totalTime,
+            'penalty_time' => $penaltyTimeTotal,
             'last_solved_time' => $lastSolvedTime,
             'problems' => collect($problems),
         ];

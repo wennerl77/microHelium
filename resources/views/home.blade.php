@@ -52,7 +52,7 @@
                             <td class="px-4 py-3 text-sm">{{ $submission->problem_name }}</td>
                             <td class="px-4 py-3 text-sm">{{ $submission->language }}</td>
                             <td class="px-4 py-3 text-sm">
-                                @include('partials.verdict', ['code' => $submission->result, 'compact' => true])
+                                @include('partials.verdict', ['code' => $submission->result, 'status' => $submission->status ?? null, 'frozen' => $submission->is_frozen ?? false, 'compact' => true])
                             </td>
                             <td class="px-4 py-3 text-sm text-muted-foreground">{{ $submission->time !== null ? $submission->time . 's' : '—' }}</td>
                         </tr>

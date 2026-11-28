@@ -297,12 +297,27 @@ class Controller extends BaseController
             $run->setRelation('verifier', null);
         }
 
+        if ($run->relationLoaded('judgehost')) {
+            $run->setRelation('judgehost', null);
+        }
+
         $run->answer_id = null;
         $run->status = 'judging';
         $run->judged_time = null;
         $run->judge_id = null;
         $run->judge_site_id = null;
+        $run->judgehost_id = null;
+        $run->claimed_at = null;
+        $run->claim_token = null;
+        $run->reported_claim_token = null;
+        $run->auto_judge_ip = null;
+        $run->auto_judge_start = null;
+        $run->auto_judge_end = null;
         $run->auto_judge_result = null;
+        $run->measured_wall_ms = null;
+        $run->measured_cpu_ms = null;
+        $run->toolchain_version = null;
+        $run->toolchain_profile = null;
         $run->auto_judge_stdout = null;
         $run->auto_judge_stderr = null;
         $run->verified_at = null;

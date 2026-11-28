@@ -65,3 +65,40 @@ test('phase computed reflects upcoming, live, and ended states', () => {
     assert.equal(state(data, Date.parse('2026-09-15T12:00:05Z')).phase, 'live');
     assert.equal(state(data, Date.parse('2026-09-15T13:00:05Z')).phase, 'ended');
 });
+
+test('reactive frozen calculation triggers when crossing freeze window on controlled payload', () => {
+    const data = {
+        start_time: '2026-09-15T12:00:00Z',
+        end_time: '2026-09-15T12:30:00Z',
+        duration: 30,
+        freeze_time: 5,
+        is_running: true,
+        is_frozen: false,
+        is_unfrozen: false,
+    };
+
+    assert.equal(state(data, Date.parse('2026-09-15T12:24:59Z')).frozen, false);
+    assert.equal(state(data, Date.parse('2026-09-15T12:25:00Z')).frozen, true);
+
+    data.is_unfrozen = true;
+    assert.equal(state(data, Date.parse('2026-09-15T12:26:00Z')).frozen, false);
+});
+
+test('frozen transition triggers reload when reloadOnFreeze is enabled', () => {
+    let reloads = 0;
+    const context = {
+        reloadOnFreeze: true,
+        reloading: false,
+        triggerReload() {
+            if (this.reloading) return;
+            this.reloading = true;
+            reloads += 1;
+        },
+    };
+
+    Timer.watch.frozen.call(context, false, false);
+    assert.equal(reloads, 0);
+
+    Timer.watch.frozen.call(context, true, false);
+    assert.equal(reloads, 1);
+});
