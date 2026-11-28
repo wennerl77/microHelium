@@ -2,7 +2,7 @@
 
 @section('title', 'Provas agendadas')
 
-@section('description', 'Provas criadas a partir dos templates N1/N2/N3.')
+@section('description', 'Provas criadas a partir dos templates N1, N2, N3 e Aquecimento.')
 
 @section('content')
 <div class="bg-card rounded-lg border border-border shadow-sm p-6 space-y-4">

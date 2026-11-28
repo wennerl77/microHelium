@@ -118,6 +118,9 @@ test('LabMap renders 3 labs, filters by student name, and prevents duplicate sta
     const lab2StaffSelect = document.getElementById('lab-staff-102');
     const option501 = [...lab2StaffSelect.options].find(o => o.value === '501');
     assert.equal(option501.disabled, true);
+
+    const pdfLink = document.querySelector('a[href="/backend/lab-map/export-pdf?site_id=10"]');
+    assert.ok(pdfLink, 'Exportar PDF link should be rendered for current site');
 });
 
 test('StaffBalloonNotifier shows pending count badge and renders balloon details', async () => {

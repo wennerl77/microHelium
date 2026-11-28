@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { ArrowRightLeft, Monitor, Plus, Save, Search, Users, X } from '@lucide/vue';
+import { ArrowRightLeft, FileDown, Monitor, Plus, Save, Search, Users, X } from '@lucide/vue';
 import { request } from './api.js';
 import { t } from '../i18n.js';
 
@@ -369,10 +369,18 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3 text-sm">
+                <div class="flex flex-wrap items-center gap-3 text-sm">
                     <span class="px-3 py-1.5 rounded-lg bg-muted text-foreground font-medium">
                         {{ t('Alocadas:') }} <span class="font-mono font-semibold">{{ assignedTeamsCount }}/{{ totalTeamsCount }}</span>
                     </span>
+                    <a
+                        v-if="siteId"
+                        :href="`/backend/lab-map/export-pdf?site_id=${siteId}`"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
+                    >
+                        <FileDown class="h-4 w-4" aria-hidden="true" />
+                        {{ t('Exportar PDF') }}
+                    </a>
                 </div>
             </div>
 

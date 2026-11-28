@@ -1,7 +1,7 @@
 # MicroHelium Makefile
 # Docker commands for development and production
 
-.PHONY: help setup dev-up dev-up-cf dev-down dev-admin dev-seed prod-up prod-down prod-admin prod-seed up-prod build up down restart dev logs shell migrate seed seed-admin seed-questions seed-templates seed-schools import-schools prova backup-db restore-db fresh test test-frontend lint format deploy rollback smoke composer npm node artisan check-buildx dev-tools cloudflare-up cloudflare-down cloudflare-status fix-permissions watch
+.PHONY: help setup dev-up dev-up-cf dev-down dev-admin dev-seed prod-up prod-down prod-admin prod-seed up-prod build up down restart dev logs shell migrate seed seed-admin seed-questions seed-templates seed-schools import-schools prova aquecimento backup-db restore-db fresh test test-frontend lint format deploy rollback smoke composer npm node artisan check-buildx dev-tools cloudflare-up cloudflare-down cloudflare-status fix-permissions watch
 
 # Toolchain profile for compilers (maratona = ~2.1 GB, scripting = ~2.3 GB, funcional = ~4.5 GB, completo = ~9.4 GB)
 JUDGE_PROFILE ?= maratona
@@ -64,6 +64,7 @@ help:
 	@echo "Seeders & Carga de Dados:"
 	@echo "  make seed           - Popula o banco (somente Fase Final em PROD; demo + Fase Final em DEV)"
 	@echo "  make prova          - Importa toda a Fase Final (22 questões, assets, casos, templates e escolas)"
+	@echo "  make aquecimento    - Importa a Prova de Aquecimento (3 questões, diagramas, casos, template AQ e escolas)"
 	@echo "  make dev-admin      - Cria admin de DEV (admin / admin123)"
 	@echo "  make dev-seed       - Popula banco de DEV (demo + bancos + Fase Final + templates + escolas)"
 	@echo "  make prod-admin     - Cria admin de PROD via .env (DEFAULT_ADMIN_EMAIL/PASSWORD)"
@@ -191,6 +192,14 @@ prova:
 		docker compose exec -T app php artisan db:seed --class=ProvaFinalSeeder --force; \
 	else \
 		docker compose run --rm -T artisan db:seed --class=ProvaFinalSeeder --force; \
+	fi
+
+aquecimento:
+	@echo "Importando questões, diagramas, casos de teste, template AQ e escolas do Aquecimento..."
+	@if docker compose ps --filter "name=microhelium-app" --filter "status=running" -q | grep -q .; then \
+		docker compose exec -T app php artisan db:seed --class=ProvaAquecimentoSeeder --force; \
+	else \
+		docker compose run --rm -T artisan db:seed --class=ProvaAquecimentoSeeder --force; \
 	fi
 
 backup-db:

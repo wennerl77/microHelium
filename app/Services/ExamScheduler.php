@@ -44,8 +44,9 @@ class ExamScheduler
         return SchoolTeam::query()
             ->with(['school', 'members', 'participations.contest'])
             ->whereIn('school_id', $schoolIds)
-            ->where('level', $template->level)
+            ->when($template->level !== null, fn ($q) => $q->where('level', $template->level))
             ->orderBy('school_id')
+            ->orderBy('level')
             ->orderBy('name')
             ->get();
     }
@@ -56,14 +57,17 @@ class ExamScheduler
      * @param  array<int, int>  $schoolIds
      * @return Collection<int, SchoolTeam>
      */
-    public function eligibleTeams(ExamTemplate $template, array $schoolIds, int $phase = 1)
+    public function eligibleTeams(ExamTemplate $template, array $schoolIds, ?int $phase = null)
     {
+        $effectivePhase = $phase ?? $template->effectivePhase();
+
         return SchoolTeam::query()
             ->with(['school', 'members'])
             ->whereIn('school_id', $schoolIds)
-            ->where('level', $template->level)
-            ->whereDoesntHave('participations', fn ($q) => $q->where('phase', $phase))
+            ->when($template->level !== null, fn ($q) => $q->where('level', $template->level))
+            ->whereDoesntHave('participations', fn ($q) => $q->where('phase', $effectivePhase))
             ->orderBy('school_id')
+            ->orderBy('level')
             ->orderBy('name')
             ->get();
     }
@@ -82,12 +86,13 @@ class ExamScheduler
         CarbonInterface $start,
         array $schoolIds,
         ?int $adminId,
-        int $phase = 1,
+        ?int $phase = null,
         ?string $name = null,
         ?array $teamIds = null,
         ?int $duration = null,
         ?int $freezeMinutes = null,
     ): array {
+        $effectivePhase = $phase ?? $template->effectivePhase();
         $effectiveDuration = $duration ?? (int) $template->duration;
         $effectiveFreeze = $freezeMinutes ?? min((int) $template->freeze_minutes, $effectiveDuration);
 
@@ -106,7 +111,7 @@ class ExamScheduler
             throw new \InvalidArgumentException("O template {$template->code} não tem questões.");
         }
 
-        return DB::transaction(function () use ($template, $start, $schoolIds, $adminId, $phase, $name, $teamIds, $bankIds, $effectiveDuration, $effectiveFreeze) {
+        return DB::transaction(function () use ($template, $start, $schoolIds, $adminId, $effectivePhase, $name, $teamIds, $bankIds, $effectiveDuration, $effectiveFreeze) {
             if ($teamIds !== null) {
                 $uniqueTeamIds = array_values(array_unique(array_map('intval', $teamIds)));
                 if ($uniqueTeamIds === []) {
@@ -117,6 +122,7 @@ class ExamScheduler
                     ->with(['school', 'members'])
                     ->whereIn('id', $uniqueTeamIds)
                     ->orderBy('school_id')
+                    ->orderBy('level')
                     ->orderBy('name')
                     ->get();
 
@@ -129,12 +135,12 @@ class ExamScheduler
                     if (! in_array((int) $team->school_id, $allowedSchoolIds, true)) {
                         throw new \InvalidArgumentException("O time {$team->name} não pertence às escolas selecionadas.");
                     }
-                    if ((int) $team->level !== (int) $template->level) {
+                    if ($template->level !== null && (int) $team->level !== (int) $template->level) {
                         throw new \InvalidArgumentException("O time {$team->name} não pertence ao nível {$template->code}.");
                     }
                 }
             } else {
-                $teams = $this->eligibleTeams($template, $schoolIds, $phase);
+                $teams = $this->eligibleTeams($template, $schoolIds, $effectivePhase);
                 if ($teams->isEmpty()) {
                     throw new \InvalidArgumentException("Nenhum time {$template->code} elegível nas escolas selecionadas.");
                 }
@@ -161,7 +167,7 @@ class ExamScheduler
 
             $credentials = [];
             foreach ($teams as $team) {
-                $credentials[] = $this->provisionTeam($contest, $team, $siteId, $adminId, $phase);
+                $credentials[] = $this->provisionTeam($contest, $team, $siteId, $adminId, $effectivePhase);
             }
 
             ContestLog::log($contest->id, 'info', "Prova agendada a partir do template {$template->code} com {$teams->count()} times.", $siteId, $adminId);

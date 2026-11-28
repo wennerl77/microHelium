@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Language;
+use App\Models\PolygonExercise;
 use App\Models\Problem;
 use App\Models\ProblemBank;
 use App\Services\Polygon\LanguageLimitDerivationService;
@@ -171,6 +172,10 @@ class ContestWizardController extends Controller
                 ->where('is_active', true)
                 ->get();
 
+            $polygonColors = PolygonExercise::whereIn('short_name', $problemBank->pluck('code')->all())
+                ->get(['short_name', 'color_name', 'color_hex'])
+                ->keyBy('short_name');
+
             $added = 0;
             $sortOrder = $existingCount;
 
@@ -195,6 +200,9 @@ class ContestWizardController extends Controller
                     ? (filled($problem->description) ? (string) $problem->description : $clonedStatement->plainSummary())
                     : ($problem->description . "\n\n## Entrada\n" . $problem->input_description . "\n\n## Saida\n" . $problem->output_description);
 
+                $polyColor = $polygonColors->get($problem->code);
+                $defaultColor = $colors[$sortOrder % count($colors)];
+
                 $problemId = DB::table('problems')->insertGetId([
                     'contest_id' => $contestId,
                     'statement_id' => $clonedStatement?->id,
@@ -204,8 +212,8 @@ class ContestWizardController extends Controller
                     'description' => $description,
                     'time_limit' => $problem->time_limit,
                     'memory_limit' => $problem->memory_limit,
-                    'color_name' => $colors[$sortOrder % count($colors)]['name'],
-                    'color_hex' => $colors[$sortOrder % count($colors)]['hex'],
+                    'color_name' => $polyColor?->color_name ?: $defaultColor['name'],
+                    'color_hex' => $polyColor?->color_hex ?: $defaultColor['hex'],
                     'auto_judge' => true,
                     'is_fake' => false,
                     'sort_order' => $sortOrder,

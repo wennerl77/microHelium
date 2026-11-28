@@ -2,7 +2,7 @@
 
 @section('title', 'Templates de prova')
 
-@section('description', 'Modelos fixos das provas N1, N2 e N3. Editar um template vale apenas para provas agendadas depois.')
+@section('description', 'Modelos fixos das provas N1, N2, N3 e Aquecimento. Editar um template vale apenas para provas agendadas depois.')
 
 @section('content')
 <div class="space-y-6">

@@ -13,6 +13,7 @@ use App\Http\Controllers\Backend\ProblemPackageImportController;
 use App\Http\Controllers\Backend\SchoolController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Controllers\ClarificationController;
+use App\Http\Controllers\FrontendApi\LabMapController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JudgeController;
 use App\Http\Controllers\PrintRequestController;
@@ -348,6 +349,8 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
         return view('backend.polygon.workspace', compact('exerciseId'));
     })->whereNumber('exerciseId')->name('backend.polygon.workspace');
 
+    Route::get('/lab-map/export-pdf', [LabMapController::class, 'exportPdf'])->name('backend.lab-map.export-pdf');
+
     Route::post('/problem-assets', [ProblemAssetController::class, 'store'])->name('backend.problem-assets.store');
 
     // Users Management
@@ -399,6 +402,7 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/exams/create', [ExamScheduleController::class, 'create'])->name('backend.exams.create');
     Route::post('/exams', [ExamScheduleController::class, 'store'])->name('backend.exams.store');
     Route::get('/exams/{contest}', [ExamScheduleController::class, 'show'])->whereNumber('contest')->name('backend.exams.show');
+    Route::post('/exams/{contest}/credentials-pdf', [ExamScheduleController::class, 'credentialsPdf'])->whereNumber('contest')->name('backend.exams.credentials-pdf');
     Route::post('/exams/{contest}/cancel', [ExamScheduleController::class, 'cancel'])->whereNumber('contest')->name('backend.exams.cancel');
     Route::delete('/exams/{contest}/teams/{team}', [ExamScheduleController::class, 'removeTeam'])->whereNumber(['contest', 'team'])->name('backend.exams.teams.remove');
 

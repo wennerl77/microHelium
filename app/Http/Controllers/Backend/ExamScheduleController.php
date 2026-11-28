@@ -8,10 +8,13 @@ use App\Models\ExamTemplate;
 use App\Models\Run;
 use App\Models\School;
 use App\Models\SchoolTeam;
+use App\Services\ExamCredentialsPdfBuilder;
 use App\Services\ExamScheduler;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use League\Flysystem\FilesystemException;
 
 class ExamScheduleController extends Controller
@@ -29,20 +32,25 @@ class ExamScheduleController extends Controller
 
     public function create(Request $request, ExamScheduler $scheduler)
     {
-        $templates = ExamTemplate::with('problems')->orderBy('level')->get();
+        $templates = ExamTemplate::with('problems')
+            ->orderByRaw('CASE WHEN level IS NULL THEN 1 ELSE 0 END, level ASC')
+            ->get();
         $schools = School::whereNull('archived_at')->with('teams')->orderBy('name')->get();
 
-        // Preview: quantos times do nível cada escola tem e quantos nunca fizeram prova.
+        // Preview: quantos times do nível cada escola tem e quantos nunca fizeram prova nesta fase.
         $preview = [];
         $candidates = collect();
         $template = $templates->firstWhere('id', (int) $request->query('template_id'));
         if ($template) {
+            $templatePhase = $template->effectivePhase();
             $candidates = $scheduler->candidateTeams($template, $schools->pluck('id')->all());
             foreach ($schools as $school) {
                 $schoolCandidates = $candidates->where('school_id', $school->id);
                 $preview[$school->id] = [
                     'total' => $schoolCandidates->count(),
-                    'fresh' => $schoolCandidates->filter(fn (SchoolTeam $t) => $t->participations->isEmpty())->count(),
+                    'fresh' => $schoolCandidates->filter(
+                        fn (SchoolTeam $t) => $t->participations->where('phase', $templatePhase)->isEmpty()
+                    )->count(),
                 ];
             }
         }
@@ -195,5 +203,42 @@ class ExamScheduleController extends Controller
         return redirect()
             ->route('backend.exams.show', $contest)
             ->with('success', "Time \"{$team->name}\" removido da prova e conta desativada.");
+    }
+
+    public function credentialsPdf(Request $request, Contest $contest, ExamCredentialsPdfBuilder $pdfBuilder): Response
+    {
+        abort_if($contest->exam_template_id === null, 404);
+
+        $rawJson = (string) $request->input('credentials_json', '');
+        $decoded = $rawJson !== '' ? json_decode($rawJson, true) : $request->input('credentials', []);
+
+        if (! is_array($decoded)) {
+            abort(422, 'Credenciais inválidas para geração do PDF.');
+        }
+
+        $validated = Validator::make(
+            ['credentials' => $decoded],
+            [
+                'credentials' => ['required', 'array', 'min:1'],
+                'credentials.*.school' => ['nullable', 'string', 'max:255'],
+                'credentials.*.team' => ['required', 'string', 'max:255'],
+                'credentials.*.leader' => ['nullable', 'string', 'max:255'],
+                'credentials.*.username' => ['required', 'string', 'max:255'],
+                'credentials.*.password' => ['nullable', 'string', 'max:255'],
+                'credentials.*.path' => ['nullable', 'string', 'max:255'],
+                'credentials.*.members' => ['nullable', 'string', 'max:1000'],
+            ]
+        )->validate();
+
+        /** @var list<array{school?: ?string, team: string, leader?: ?string, username: string, password?: ?string, path?: ?string, members?: ?string}> $rows */
+        $rows = array_values($validated['credentials']);
+        $binary = $pdfBuilder->build($contest, $rows);
+        $slug = Str::slug($contest->name) ?: 'prova';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"credenciais_{$slug}.pdf\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 }

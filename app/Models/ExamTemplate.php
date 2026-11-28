@@ -7,12 +7,30 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Receita fixa de prova (N1/N2/N3). Nao e um contest: o agendamento
+ * Receita fixa de prova (N1/N2/N3 e Aquecimento). Nao e um contest: o agendamento
  * (App\Services\ExamScheduler) copia suas questoes para um contest novo.
  */
 class ExamTemplate extends Model
 {
-    protected $fillable = ['code', 'name', 'level', 'duration', 'penalty', 'freeze_minutes'];
+    protected $fillable = ['code', 'name', 'level', 'phase', 'duration', 'penalty', 'freeze_minutes'];
+
+    protected $casts = [
+        'level' => 'integer',
+        'phase' => 'integer',
+        'duration' => 'integer',
+        'penalty' => 'integer',
+        'freeze_minutes' => 'integer',
+    ];
+
+    public function isLevelAgnostic(): bool
+    {
+        return $this->level === null;
+    }
+
+    public function effectivePhase(): int
+    {
+        return $this->phase ?? ($this->isLevelAgnostic() ? 0 : 1);
+    }
 
     /** @return BelongsToMany<ProblemBank, $this> */
     public function problems(): BelongsToMany

@@ -8,11 +8,14 @@ use App\Models\ExamParticipation;
 use App\Models\Lab;
 use App\Models\LabAssignment;
 use App\Models\Site;
+use App\Services\LabMapPdfBuilder;
 use App\Services\LabMappingService;
 use Helium\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -294,6 +297,30 @@ class LabMapController extends Controller
                 'removed' => true,
                 'user_id' => $user->user_id,
             ],
+        ]);
+    }
+
+    public function exportPdf(Request $request, LabMapPdfBuilder $pdfBuilder): Response
+    {
+        $siteId = $request->integer('site_id') ?: null;
+        $site = $siteId ? Site::find($siteId) : null;
+
+        if (! $site) {
+            $contest = Contest::query()->competition()->orderByDesc('is_active')->orderByDesc('id')->first();
+            $site = $contest ? Site::query()->where('contest_id', $contest->id)->orderBy('id')->first() : null;
+        }
+
+        abort_if(! $site, 404, 'Site não encontrado para exportar o mapa.');
+
+        $this->mapping->ensureSiteLabs($site);
+        $binary = $pdfBuilder->buildForSite($site);
+        $slug = Str::slug($site->name ?: 'site') ?: 'site';
+        $filename = "mapeamento-labs-{$slug}.pdf";
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 

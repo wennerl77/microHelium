@@ -185,4 +185,32 @@ class LabMapAccessAndAssignmentTest extends TestCase
         ]);
         $this->assertNull($pendingTask->fresh()->lab_id);
     }
+
+    public function test_only_admin_can_export_lab_map_pdf(): void
+    {
+        $contest = Contest::factory()->create(['is_active' => true]);
+        $site = Site::factory()->for($contest)->create(['name' => 'IFMG - Ouro Branco']);
+        $labs = Lab::ensureDefaultsForSite($site);
+
+        $admin = $this->createAdminUser();
+        $staff = $this->createTestUser(['user_type' => User::TYPE_STAFF, 'site_id' => $site->id]);
+        $team = $this->createTestUser(['user_type' => User::TYPE_TEAM, 'site_id' => $site->id, 'contest_id' => $contest->id]);
+
+        $this->get("/backend/lab-map/export-pdf?site_id={$site->id}")->assertRedirect('/login');
+
+        $this->actingAs($admin)->postJson('/api/frontend/labs/assignments', [
+            'site_id' => $site->id,
+            'lab_id' => $labs[0]->id,
+            'user_id' => $team->user_id,
+            'pc_number' => 4,
+        ])->assertOk();
+
+        $this->actingAs($staff)->get("/backend/lab-map/export-pdf?site_id={$site->id}")->assertStatus(403);
+        $this->actingAs($team)->get("/backend/lab-map/export-pdf?site_id={$site->id}")->assertStatus(403);
+
+        $response = $this->actingAs($admin)->get("/backend/lab-map/export-pdf?site_id={$site->id}");
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', (string) $response->getContent());
+    }
 }

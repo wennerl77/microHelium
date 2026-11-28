@@ -1,0 +1,131 @@
+{
+  "AQ01": {
+    "code": "AQ01",
+    "letter": "A",
+    "title": "Os pacotes de Kernighan",
+    "difficulty": "easy",
+    "category": "Matemática",
+    "source": "Maratona Turing 2026 - Aquecimento",
+    "time_limit": 5,
+    "memory_limit": 256,
+    "tags": [
+      "maratona-turing",
+      "aquecimento",
+      "matematica",
+      "64-bits"
+    ],
+    "visual_kind": "diagrama",
+    "asset_file": "AQ01.png",
+    "color_name": "Branco",
+    "color_hex": "#F8FAFC",
+    "cpp_sha256": "056c1c76d6944834478478a7c77d46e2be0209deba7c3a10544c81035d5e3ebd",
+    "py_sha256": "f85f49d15fdd8a4a37a000fd48c4b8a22bad1e5a547c1d4366f18a0091538c6c",
+    "description": "Em 1972, Brian Kernighan popularizou na computação o célebre primeiro programa *\"Hello, World!\"* na documentação da linguagem B, antes mesmo de escrever ao lado de Dennis Ritchie o clássico livro da linguagem C. Na manhã do aquecimento no IFMG — Campus Ouro Branco, Kernighan juntou-se ao mascote PATO nos laboratórios para conferir se o servidor da competição está pronto antes do almoço.\n\nPara testar a comunicação da plataforma, Kernighan dispara um lote composto por **Q** rajadas de transmissão; cada rajada envia **R** pacotes, e cada pacote tem tamanho exato de **P** bytes. O buffer de recepção do servidor suporta no máximo **C** bytes no total. Se o volume total de dados transmitidos (`P × Q × R` bytes) for menor ou igual a **C**, o servidor suporta o teste e ainda sobra uma folga em bytes (que é `0` caso o volume seja exatamente igual a **C**); caso contrário, ocorre estouro pelo excedente acima de **C**.\n\nDados **P**, **Q**, **R** e **C**, ajude Brian Kernighan e o PATO a descobrir se o servidor suporta a carga e quantos bytes sobram ou excedem a capacidade do buffer.",
+    "input_description": "Uma única linha contendo quatro inteiros **P**, **Q**, **R** e **C**, representando, respectivamente, o tamanho de cada pacote em bytes, o número de rajadas, a quantidade de pacotes por rajada e a capacidade máxima do buffer em bytes.",
+    "output_description": "Na primeira linha, imprima `SUPORTA` caso o volume total não ultrapasse **C**, ou `ESTOURO` caso contrário. Na segunda linha, imprima um único inteiro: a quantidade de bytes livres restantes no buffer (se imprimiu `SUPORTA`) ou a quantidade de bytes que excederam a capacidade **C** (se imprimiu `ESTOURO`).",
+    "notes": "- `1 ≤ P, Q, R ≤ 10^5`\n- `0 ≤ C ≤ 10^16`",
+    "samples": [
+      {
+        "input": "512 10 20 200000\n",
+        "output": "SUPORTA\n97600\n",
+        "is_sample": true
+      },
+      {
+        "input": "100000 100000 1 5000000000\n",
+        "output": "ESTOURO\n5000000000\n",
+        "is_sample": true
+      },
+      {
+        "input": "250 4 10 10000\n",
+        "output": "SUPORTA\n0\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "AQ02": {
+    "code": "AQ02",
+    "letter": "B",
+    "title": "A caminhada de Mary Keller",
+    "difficulty": "easy",
+    "category": "Ad-Hoc",
+    "source": "Maratona Turing 2026 - Aquecimento",
+    "time_limit": 5,
+    "memory_limit": 256,
+    "tags": [
+      "maratona-turing",
+      "aquecimento",
+      "ad-hoc",
+      "string"
+    ],
+    "visual_kind": "diagrama",
+    "asset_file": "AQ02.png",
+    "color_name": "Verde",
+    "color_hex": "#22C55E",
+    "cpp_sha256": "aac123c3d09086d372bca7b2807faa4f7773618ec2afa4e8b0babd13f883cc1b",
+    "py_sha256": "38eb6f35261d8472d9a19760168c74487f0127b122a982b412186cbf2037ac79",
+    "description": "Mary Kenneth Keller foi a primeira mulher a conquistar o título de doutora em Ciência da Computação nos Estados Unidos e participou diretamente do desenvolvimento da linguagem BASIC, criada para aproximar a programação de estudantes de todas as áreas. Para dar as boas-vindas às delegações no aquecimento em Ouro Branco, ela programou um robô-patinho do PATO para passear pelo piso quadriculado do pátio do campus.\n\nO robô inicia parado na origem `(0, 0)` de um plano cartesiano e recebe uma sequência de **N** instruções de movimento, executadas uma após a outra da esquerda para a direita. Cada instrução é uma letra maiúscula com efeito unitário: `C` move o robô `1` unidade para cima (soma `1` em `Y`), `B` move `1` unidade para baixo (subtrai `1` de `Y`), `D` move `1` unidade para a direita (soma `1` em `X`) e `E` move `1` unidade para a esquerda (subtrai `1` de `X`). Ao fim do trajeto, a distância de retorno até a origem em passos horizontais e verticais sobre a grade é dada por `|X| + |Y|`.\n\nDados o número de instruções **N** e a cadeia de comandos **S**, ajude Mary Keller e o PATO a determinar a coordenada final `(X, Y)` do robô e a distância de retorno até a origem.",
+    "input_description": "A primeira linha contém um inteiro **N**, representando a quantidade de instruções. A segunda linha contém uma cadeia de caracteres **S** de comprimento **N**, composta apenas pelas letras `C`, `B`, `D` e `E`.",
+    "output_description": "Na primeira linha, imprima dois inteiros **X** e **Y** separados por um espaço, indicando a posição final do robô. Na segunda linha, imprima um único inteiro: a distância `|X| + |Y|` até a origem `(0, 0)`.",
+    "notes": "- `1 ≤ N ≤ 10^5`\n- **S** contém exatamente **N** caracteres pertencentes ao conjunto `{C, B, D, E}`.",
+    "samples": [
+      {
+        "input": "6\nCCDDDB\n",
+        "output": "3 1\n4\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\nCDBE\n",
+        "output": "0 0\n0\n",
+        "is_sample": true
+      },
+      {
+        "input": "5\nEEBBB\n",
+        "output": "-2 -3\n5\n",
+        "is_sample": true
+      }
+    ]
+  },
+  "AQ03": {
+    "code": "AQ03",
+    "letter": "C",
+    "title": "A fila de compilação de Frances Allen",
+    "difficulty": "medium",
+    "category": "Vetor",
+    "source": "Maratona Turing 2026 - Aquecimento",
+    "time_limit": 5,
+    "memory_limit": 256,
+    "tags": [
+      "maratona-turing",
+      "aquecimento",
+      "vetor",
+      "ordenacao"
+    ],
+    "visual_kind": "diagrama",
+    "asset_file": "AQ03.png",
+    "color_name": "Azul",
+    "color_hex": "#3B82F6",
+    "cpp_sha256": "f36c973716132a5c50a1f142829507e2a3c7d5779206dd5705713d4e3b05f9c2",
+    "py_sha256": "17ad6bd37c4ed243eee6cb62fdd0821c66d38540922132df8c48840659cddf9a",
+    "description": "Frances Allen, a primeira mulher a vencer o Prêmio Turing, revolucionou a engenharia de compiladores e a otimização de programas na IBM. No aquecimento da Maratona Turing em Ouro Branco, ela uniu forças com o PATO para organizar a fila de testes do servidor `microHelium` antes do intervalo do almoço.\n\nExistem **N** programas de teste aguardando na fila, numerados de `1` a **N**, onde o *i*-ésimo programa leva exatamente **T_i** milissegundos para ser compilado e executado. O servidor processa um programa por vez, e ainda restam **M** milissegundos na janela do aquecimento. Frances pode escolher livremente quais programas rodar e em qual ordem, executando cada programa no máximo uma vez, desde que a soma dos tempos dos programas escolhidos não ultrapasse **M**. Para aproveitar ao máximo o servidor, ela deseja executar a **maior quantidade possível** de programas e, entre as escolhas que atingem essa quantidade máxima, obter o **menor tempo total** gasto.\n\nDados **N**, **M** e os tempos de execução **T_1, T_2, ..., T_N**, ajude Frances Allen a determinar quantos programas podem ser executados no máximo e qual é o menor tempo total necessário para executá-los.",
+    "input_description": "A primeira linha contém dois inteiros **N** e **M**, que são, respectivamente, o número de programas na fila e o tempo disponível na janela em milissegundos. A segunda linha contém **N** inteiros **T_1, T_2, ..., T_N**, indicando o tempo de execução de cada programa.",
+    "output_description": "Imprima uma única linha contendo dois inteiros separados por um espaço: a quantidade máxima de programas que podem ser executados sem ultrapassar **M** e o menor tempo total gasto para executar essa quantidade de programas (`0 0` caso nenhum programa caiba em **M**).",
+    "notes": "- `1 ≤ N ≤ 10^5`\n- `0 ≤ M ≤ 10^14`\n- `1 ≤ T_i ≤ 10^9`",
+    "samples": [
+      {
+        "input": "5 100\n40 15 60 25 35\n",
+        "output": "3 75\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 10\n20 15 11\n",
+        "output": "0 0\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 10000000000\n3000000000 2000000000 4000000000 1000000000\n",
+        "output": "4 10000000000\n",
+        "is_sample": true
+      }
+    ]
+  }
+}

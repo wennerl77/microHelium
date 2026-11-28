@@ -178,10 +178,14 @@
                 </p>
 
                 <div id="teamsList" class="grid gap-2 sm:grid-cols-2">
-                    @php $oldTeamIds = old('team_ids'); @endphp
+                    @php
+                        $oldTeamIds = old('team_ids');
+                        $templatePhase = $template->effectivePhase();
+                    @endphp
                     @foreach($candidates as $team)
                     @php
-                        $lastParticipation = $team->participations->sortByDesc('created_at')->first();
+                        $phaseParticipations = $team->participations->where('phase', $templatePhase);
+                        $lastParticipation = $phaseParticipations->sortByDesc('created_at')->first();
                         $hasHistory = $lastParticipation !== null;
                         $isChecked = is_array($oldTeamIds)
                             ? in_array($team->id, $oldTeamIds)
@@ -202,7 +206,12 @@
                             @checked($isChecked)
                         >
                         <div class="text-sm min-w-0 flex-1">
-                            <div class="font-medium text-foreground truncate">{{ $team->name }}</div>
+                            <div class="font-medium text-foreground truncate">
+                                {{ $team->name }}
+                                @if($template->isLevelAgnostic())
+                                    <span class="ml-1 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">N{{ $team->level }}</span>
+                                @endif
+                            </div>
                             <div class="text-xs text-muted-foreground">{{ $team->school->name }}</div>
                             @if($hasHistory)
                                 <div class="mt-1 inline-block text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">

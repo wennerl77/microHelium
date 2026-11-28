@@ -19,7 +19,9 @@ class ExamTemplateController extends Controller
 {
     public function index()
     {
-        $templates = ExamTemplate::with('problems')->orderBy('level')->get();
+        $templates = ExamTemplate::with('problems')
+            ->orderByRaw('CASE WHEN level IS NULL THEN 1 ELSE 0 END, level ASC')
+            ->get();
 
         return view('backend.exams.templates', compact('templates'));
     }
