@@ -6,6 +6,8 @@ use App\Models\AccountActivation;
 use App\Models\Contest;
 use App\Models\ContestLog;
 use App\Models\IdempotencyKey;
+use App\Models\Lab;
+use App\Models\LabAssignment;
 use App\Models\Leaderboard;
 use App\Models\OrganizationMembership;
 use App\Models\Run;
@@ -78,6 +80,8 @@ class AccountAnonymizer
             AccountActivation::where('user_id', $userId)->delete();
             OrganizationMembership::where('user_id', $userId)->delete();
             IdempotencyKey::where('user_id', $userId)->delete();
+            Lab::where('staff_id', $userId)->update(['staff_id' => null]);
+            LabAssignment::where('user_id', $userId)->delete();
 
             if ($oldEmail !== null && $oldEmail !== '') {
                 DB::table('password_resets')->where('email', $oldEmail)->delete();

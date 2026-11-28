@@ -130,7 +130,8 @@
                                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                     </svg>
-                                    {{ __('Tarefas') }}
+                                    <span>{{ __('Tarefas') }}</span>
+                                    <span data-staff-tasks-badge class="ml-auto hidden rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"></span>
                                 </a>
                                 {{-- Issue #139: the other queue. Balloons and printouts
                                      are errands; this one is somebody in this room who
@@ -238,6 +239,10 @@
                                     <a href="/backend/schools" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ Request::is('backend/schools*') ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground' }}">
                                         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0v7m-6-4.5V12" /></svg>
                                         {{ __('Escolas e times') }}
+                                    </a>
+                                    <a href="/backend/lab-map" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ Request::is('backend/lab-map*') ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground' }}">
+                                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>
+                                        {{ __('Mapa de Labs') }}
                                     </a>
                                 </div>
 
@@ -347,6 +352,9 @@
 
                     <!-- Right side items -->
                     <div class="flex items-center gap-2">
+                        @if(Auth::check() && (Auth::user()->isStaff() || Auth::user()->isAdmin()))
+                            <staff-balloon-notifier></staff-balloon-notifier>
+                        @endif
                         <!-- Theme toggle -->
                         <theme-toggle></theme-toggle>
 

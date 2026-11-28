@@ -186,10 +186,20 @@ class Contest extends Model
             return [];
         }
 
-        return array_values(array_unique(array_filter([
+        $labContestIds = $user->isStaff()
+            ? Lab::query()
+                ->where('labs.staff_id', $user->user_id)
+                ->join('sites', 'sites.id', '=', 'labs.site_id')
+                ->whereNull('sites.deleted_at')
+                ->pluck('sites.contest_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
+        return array_values(array_unique(array_filter(array_merge([
             (int) $user->contest_id,
             (int) $user->site?->contest_id,
-        ])));
+        ], $labContestIds))));
     }
 
     /** @return HasMany<Site, $this> */

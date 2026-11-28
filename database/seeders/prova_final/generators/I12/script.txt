@@ -1,0 +1,102 @@
+gen single 1 -1000000000 > $
+gen single 1 0 > $
+gen single 1 1000000000 > $
+gen all_neg 200000 1 > $
+gen all_pos 200000 2 > $
+gen all_zero 200000 3 > $
+gen neg_with_zero 200000 4 > $
+gen neg_with_one 200000 0 > $
+gen neg_with_one 200000 100000 > $
+gen neg_with_one 200000 199999 > $
+gen bridge_ok 200000 > $
+gen bridge_bad 200000 > $
+gen random 200000 5 > $
+gen all_neg 2 > $
+gen neg_with_zero 2 > $
+gen bridge_ok 2 > $
+gen bridge_bad 2 > $
+gen random 2 > $
+gen all_neg 5 > $
+gen neg_with_zero 5 > $
+gen bridge_ok 5 > $
+gen bridge_bad 5 > $
+gen random 5 > $
+gen all_neg 10 > $
+gen neg_with_zero 10 > $
+gen bridge_ok 10 > $
+gen bridge_bad 10 > $
+gen random 10 > $
+gen all_neg 50 > $
+gen neg_with_zero 50 > $
+gen bridge_ok 50 > $
+gen bridge_bad 50 > $
+gen random 50 > $
+gen all_neg 100 > $
+gen neg_with_zero 100 > $
+gen bridge_ok 100 > $
+gen bridge_bad 100 > $
+gen random 100 > $
+gen all_neg 500 > $
+gen neg_with_zero 500 > $
+gen bridge_ok 500 > $
+gen bridge_bad 500 > $
+gen random 500 > $
+gen all_neg 1000 > $
+gen neg_with_zero 1000 > $
+gen bridge_ok 1000 > $
+gen bridge_bad 1000 > $
+gen random 1000 > $
+gen all_neg 5000 > $
+gen neg_with_zero 5000 > $
+gen bridge_ok 5000 > $
+gen bridge_bad 5000 > $
+gen random 5000 > $
+gen all_neg 20000 > $
+gen neg_with_zero 20000 > $
+gen bridge_ok 20000 > $
+gen bridge_bad 20000 > $
+gen random 20000 > $
+gen all_neg 50000 > $
+gen neg_with_zero 50000 > $
+gen bridge_ok 50000 > $
+gen bridge_bad 50000 > $
+gen random 50000 > $
+gen all_neg 100000 > $
+gen neg_with_zero 100000 > $
+gen bridge_ok 100000 > $
+gen bridge_bad 100000 > $
+gen random 100000 > $
+gen all_neg 199999 > $
+gen neg_with_zero 199999 > $
+gen bridge_ok 199999 > $
+gen bridge_bad 199999 > $
+gen random 199999 > $
+gen random 146927 73 > $
+gen random 148926 74 > $
+gen random 150925 75 > $
+gen random 152924 76 > $
+gen random 154923 77 > $
+gen random 156922 78 > $
+gen random 158921 79 > $
+gen random 160920 80 > $
+gen random 162919 81 > $
+gen random 164918 82 > $
+gen random 166917 83 > $
+gen random 168916 84 > $
+gen random 170915 85 > $
+gen random 172914 86 > $
+gen random 174913 87 > $
+gen random 176912 88 > $
+gen random 178911 89 > $
+gen random 180910 90 > $
+gen random 182909 91 > $
+gen random 184908 92 > $
+gen random 186907 93 > $
+gen random 188906 94 > $
+gen random 190905 95 > $
+gen random 192904 96 > $
+gen random 194903 97 > $
+gen random 196902 98 > $
+gen random 198901 99 > $
+gen random 1900 100 > $
+gen random 3899 101 > $

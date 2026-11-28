@@ -1,41 +1,46 @@
 {
-  "_BrDateInput-uhddwKVX.js": {
-    "file": "assets/BrDateInput-uhddwKVX.js",
+  "_BrDateInput-CezTGJSu.js": {
+    "file": "assets/BrDateInput-CezTGJSu.js",
     "name": "BrDateInput",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_FeaturePager-hDoT_hez.js": {
-    "file": "assets/FeaturePager-hDoT_hez.js",
+  "_FeaturePager-D3oZ4um7.js": {
+    "file": "assets/FeaturePager-D3oZ4um7.js",
     "name": "FeaturePager",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_FeatureState-C07kN3Mj.js": {
-    "file": "assets/FeatureState-C07kN3Mj.js",
+  "_FeatureState-CHBtbfFy.js": {
+    "file": "assets/FeatureState-CHBtbfFy.js",
     "name": "FeatureState",
     "imports": [
-      "resources/js/app.js"
+      "resources/js/app.js",
+      "_api-DsnLMZk8.js"
     ]
   },
-  "_FieldError-0z-FAyfi.js": {
-    "file": "assets/FieldError-0z-FAyfi.js",
+  "_FieldError-DYO-Dwlm.js": {
+    "file": "assets/FieldError-DYO-Dwlm.js",
     "name": "FieldError",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_ReportChart-2mc2La3s.js": {
-    "file": "assets/ReportChart-2mc2La3s.js",
+  "_ReportChart-o5VIagXC.js": {
+    "file": "assets/ReportChart-o5VIagXC.js",
     "name": "ReportChart",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_trophy-CiOXY9Tn.js": {
-    "file": "assets/trophy-CiOXY9Tn.js",
+  "_api-DsnLMZk8.js": {
+    "file": "assets/api-DsnLMZk8.js",
+    "name": "api"
+  },
+  "_trophy-Ch3-QqA7.js": {
+    "file": "assets/trophy-Ch3-QqA7.js",
     "name": "trophy",
     "imports": [
       "resources/js/app.js"
@@ -610,7 +615,7 @@
     "src": "node_modules/@fontsource/space-grotesk/files/space-grotesk-vietnamese-700-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-D1eK7fad.css",
+    "file": "assets/app-Bxa8sTip.css",
     "name": "app",
     "names": [
       "app.css"
@@ -619,7 +624,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-0yef58mf.js",
+    "file": "assets/app-DEehVl5Y.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -775,135 +780,153 @@
     ]
   },
   "resources/js/features/BankGovernance.vue": {
-    "file": "assets/BankGovernance-C1Pw3cID.js",
+    "file": "assets/BankGovernance-BLKLdYzG.js",
     "name": "BankGovernance",
     "src": "resources/js/features/BankGovernance.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js",
-      "_FieldError-0z-FAyfi.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js",
+      "_FieldError-DYO-Dwlm.js"
     ]
   },
   "resources/js/features/JudgeHistory.vue": {
-    "file": "assets/JudgeHistory-BMb3Gzoz.js",
+    "file": "assets/JudgeHistory-B_oeUSrv.js",
     "name": "JudgeHistory",
     "src": "resources/js/features/JudgeHistory.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js",
-      "_ReportChart-2mc2La3s.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js",
+      "_ReportChart-o5VIagXC.js"
     ]
   },
   "resources/js/features/JudgeMachines.vue": {
-    "file": "assets/JudgeMachines-D60EUrG9.js",
+    "file": "assets/JudgeMachines-DF0RsTXX.js",
     "name": "JudgeMachines",
     "src": "resources/js/features/JudgeMachines.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js"
     ]
   },
   "resources/js/features/JudgingHealth.vue": {
-    "file": "assets/JudgingHealth-BFon3rl_.js",
+    "file": "assets/JudgingHealth-BqPI__ZO.js",
     "name": "JudgingHealth",
     "src": "resources/js/features/JudgingHealth.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js"
+    ]
+  },
+  "resources/js/features/LabMap.vue": {
+    "file": "assets/LabMap-BcJuWDyp.js",
+    "name": "LabMap",
+    "src": "resources/js/features/LabMap.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_api-DsnLMZk8.js"
     ]
   },
   "resources/js/features/ManagedAccounts.vue": {
-    "file": "assets/ManagedAccounts-OpPimCOI.js",
+    "file": "assets/ManagedAccounts-CZOixUdb.js",
     "name": "ManagedAccounts",
     "src": "resources/js/features/ManagedAccounts.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js",
-      "_FieldError-0z-FAyfi.js",
-      "_BrDateInput-uhddwKVX.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js",
+      "_FieldError-DYO-Dwlm.js",
+      "_BrDateInput-CezTGJSu.js"
     ]
   },
   "resources/js/features/Organizations.vue": {
-    "file": "assets/Organizations-DmUM_GpZ.js",
+    "file": "assets/Organizations-lWxx-K67.js",
     "name": "Organizations",
     "src": "resources/js/features/Organizations.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FieldError-0z-FAyfi.js"
+      "_FeatureState-CHBtbfFy.js",
+      "_FieldError-DYO-Dwlm.js"
     ]
   },
   "resources/js/features/PolygonDashboard.vue": {
-    "file": "assets/PolygonDashboard-D2OSk2fN.js",
+    "file": "assets/PolygonDashboard-eNQBnsvw.js",
     "name": "PolygonDashboard",
     "src": "resources/js/features/PolygonDashboard.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_trophy-CiOXY9Tn.js",
+      "_trophy-Ch3-QqA7.js",
       "resources/js/app.js"
     ]
   },
   "resources/js/features/PolygonWorkspace.vue": {
-    "file": "assets/PolygonWorkspace-N6SjvZ4U.js",
+    "file": "assets/PolygonWorkspace-jlChdjpe.js",
     "name": "PolygonWorkspace",
     "src": "resources/js/features/PolygonWorkspace.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_trophy-CiOXY9Tn.js",
+      "_trophy-Ch3-QqA7.js",
       "resources/js/app.js"
     ]
   },
   "resources/js/features/Similarity.vue": {
-    "file": "assets/Similarity-BcUY55lh.js",
+    "file": "assets/Similarity-Cslo3uzE.js",
     "name": "Similarity",
     "src": "resources/js/features/Similarity.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js",
-      "_FieldError-0z-FAyfi.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js",
+      "_FieldError-DYO-Dwlm.js"
     ]
   },
   "resources/js/features/SiteReport.vue": {
-    "file": "assets/SiteReport-C7V3W6jU.js",
+    "file": "assets/SiteReport-CIwsuekX.js",
     "name": "SiteReport",
     "src": "resources/js/features/SiteReport.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_ReportChart-2mc2La3s.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_ReportChart-o5VIagXC.js"
     ]
   },
   "resources/js/features/Webcast.vue": {
-    "file": "assets/Webcast-B7Vxrr2J.js",
+    "file": "assets/Webcast-BMkjiQ_S.js",
     "name": "Webcast",
     "src": "resources/js/features/Webcast.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_FeatureState-C07kN3Mj.js",
-      "_FeaturePager-hDoT_hez.js",
-      "_FieldError-0z-FAyfi.js",
-      "_BrDateInput-uhddwKVX.js"
+      "_api-DsnLMZk8.js",
+      "_FeatureState-CHBtbfFy.js",
+      "_FeaturePager-D3oZ4um7.js",
+      "_FieldError-DYO-Dwlm.js",
+      "_BrDateInput-CezTGJSu.js"
     ],
     "css": [
       "assets/Webcast-B_zNlT40.css"
     ]
   },
   "resources/js/features/mount.js": {
-    "file": "assets/mount-BvuPUbhJ.js",
+    "file": "assets/mount-CRxu_UQl.js",
     "name": "mount",
     "src": "resources/js/features/mount.js",
     "isDynamicEntry": true,
@@ -921,7 +944,8 @@
       "resources/js/features/JudgeMachines.vue",
       "resources/js/features/Organizations.vue",
       "resources/js/features/PolygonDashboard.vue",
-      "resources/js/features/PolygonWorkspace.vue"
+      "resources/js/features/PolygonWorkspace.vue",
+      "resources/js/features/LabMap.vue"
     ]
   }
 }

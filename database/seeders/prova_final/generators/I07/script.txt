@@ -1,0 +1,102 @@
+gen no_antennas 1 1 1 > $
+gen all_walls 1 1 2 > $
+gen max_5000 1 1 3 > $
+gen no_antennas 500 500 4 > $
+gen all_walls 500 500 5 > $
+gen boxed_in 500 500 6 > $
+gen max_5000 500 500 7 > $
+gen max_5000 500 500 8 > $
+gen collinear 500 500 9 > $
+gen random 500 500 10 > $
+gen collinear 1 500 11 > $
+gen collinear 500 1 12 > $
+gen boxed_in 10 10 13 > $
+gen boxed_in 50 50 14 > $
+gen no_antennas 2 2 > $
+gen boxed_in 2 2 > $
+gen max_5000 2 2 > $
+gen collinear 2 2 > $
+gen random 2 2 > $
+gen no_antennas 3 5 > $
+gen boxed_in 3 5 > $
+gen max_5000 3 5 > $
+gen collinear 3 5 > $
+gen random 3 5 > $
+gen no_antennas 5 5 > $
+gen boxed_in 5 5 > $
+gen max_5000 5 5 > $
+gen collinear 5 5 > $
+gen random 5 5 > $
+gen no_antennas 10 10 > $
+gen boxed_in 10 10 > $
+gen max_5000 10 10 > $
+gen collinear 10 10 > $
+gen random 10 10 > $
+gen no_antennas 25 25 > $
+gen boxed_in 25 25 > $
+gen max_5000 25 25 > $
+gen collinear 25 25 > $
+gen random 25 25 > $
+gen no_antennas 50 50 > $
+gen boxed_in 50 50 > $
+gen max_5000 50 50 > $
+gen collinear 50 50 > $
+gen random 50 50 > $
+gen no_antennas 100 100 > $
+gen boxed_in 100 100 > $
+gen max_5000 100 100 > $
+gen collinear 100 100 > $
+gen random 100 100 > $
+gen no_antennas 200 200 > $
+gen boxed_in 200 200 > $
+gen max_5000 200 200 > $
+gen collinear 200 200 > $
+gen random 200 200 > $
+gen no_antennas 350 350 > $
+gen boxed_in 350 350 > $
+gen max_5000 350 350 > $
+gen collinear 350 350 > $
+gen random 350 350 > $
+gen no_antennas 499 499 > $
+gen boxed_in 499 499 > $
+gen max_5000 499 499 > $
+gen collinear 499 499 > $
+gen random 499 499 > $
+gen random 376 282 64 > $
+gen random 405 325 65 > $
+gen random 434 368 66 > $
+gen random 463 411 67 > $
+gen random 492 454 68 > $
+gen random 26 497 69 > $
+gen random 55 45 70 > $
+gen random 84 88 71 > $
+gen random 113 131 72 > $
+gen random 142 174 73 > $
+gen random 171 217 74 > $
+gen random 200 260 75 > $
+gen random 229 303 76 > $
+gen random 258 346 77 > $
+gen random 287 389 78 > $
+gen random 316 432 79 > $
+gen random 345 475 80 > $
+gen random 374 23 81 > $
+gen random 403 66 82 > $
+gen random 432 109 83 > $
+gen random 461 152 84 > $
+gen random 490 195 85 > $
+gen random 24 238 86 > $
+gen random 53 281 87 > $
+gen random 82 324 88 > $
+gen random 111 367 89 > $
+gen random 140 410 90 > $
+gen random 169 453 91 > $
+gen random 198 496 92 > $
+gen random 227 44 93 > $
+gen random 256 87 94 > $
+gen random 285 130 95 > $
+gen random 314 173 96 > $
+gen random 343 216 97 > $
+gen random 372 259 98 > $
+gen random 401 302 99 > $
+gen random 430 345 100 > $
+gen random 459 388 101 > $

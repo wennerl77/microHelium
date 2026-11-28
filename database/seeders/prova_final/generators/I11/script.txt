@@ -1,0 +1,102 @@
+gen all_dry 1 1 > $
+gen all_water 1 1 > $
+gen all_dry 1000 1000 > $
+gen all_water 1000 1000 > $
+gen checkerboard 1000 1000 > $
+gen two_diag_ponds 1000 1000 > $
+gen snake 1000 1000 > $
+gen snake_vert 1000 1000 > $
+gen random 1000 1000 55 > $
+gen snake 1 1000 > $
+gen snake 1000 1 > $
+gen checkerboard 2 2 > $
+gen snake_vert 2 2 > $
+gen snake 2 2 > $
+gen random 2 2 > $
+gen checkerboard 5 5 > $
+gen two_diag_ponds 5 5 > $
+gen snake 5 5 > $
+gen random 5 5 > $
+gen checkerboard 10 10 > $
+gen two_diag_ponds 10 10 > $
+gen snake 10 10 > $
+gen random 10 10 > $
+gen checkerboard 25 25 > $
+gen two_diag_ponds 25 25 > $
+gen snake 25 25 > $
+gen random 25 25 > $
+gen checkerboard 50 50 > $
+gen two_diag_ponds 50 50 > $
+gen snake 50 50 > $
+gen random 50 50 > $
+gen checkerboard 100 100 > $
+gen two_diag_ponds 100 100 > $
+gen snake 100 100 > $
+gen random 100 100 > $
+gen checkerboard 250 250 > $
+gen two_diag_ponds 250 250 > $
+gen snake 250 250 > $
+gen random 250 250 > $
+gen checkerboard 500 500 > $
+gen two_diag_ponds 500 500 > $
+gen snake 500 500 > $
+gen random 500 500 > $
+gen checkerboard 750 750 > $
+gen two_diag_ponds 750 750 > $
+gen snake 750 750 > $
+gen random 750 750 > $
+gen checkerboard 999 999 > $
+gen two_diag_ponds 999 999 > $
+gen snake 999 999 > $
+gen random 999 999 > $
+gen random 907 733 53 51 > $
+gen random 944 786 66 52 > $
+gen random 981 839 79 53 > $
+gen random 28 892 22 54 > $
+gen random 65 945 35 55 > $
+gen random 102 998 48 56 > $
+gen random 139 61 61 57 > $
+gen random 176 114 74 58 > $
+gen random 213 167 87 59 > $
+gen random 250 220 30 60 > $
+gen random 287 273 43 61 > $
+gen random 324 326 56 62 > $
+gen random 361 379 69 63 > $
+gen random 398 432 82 64 > $
+gen random 435 485 25 65 > $
+gen random 472 538 38 66 > $
+gen random 509 591 51 67 > $
+gen random 546 644 64 68 > $
+gen random 583 697 77 69 > $
+gen random 620 750 20 70 > $
+gen random 657 803 33 71 > $
+gen random 694 856 46 72 > $
+gen random 731 909 59 73 > $
+gen random 768 962 72 74 > $
+gen random 805 25 85 75 > $
+gen random 842 78 28 76 > $
+gen random 879 131 41 77 > $
+gen random 916 184 54 78 > $
+gen random 953 237 67 79 > $
+gen random 990 290 80 80 > $
+gen random 37 343 23 81 > $
+gen random 74 396 36 82 > $
+gen random 111 449 49 83 > $
+gen random 148 502 62 84 > $
+gen random 185 555 75 85 > $
+gen random 222 608 88 86 > $
+gen random 259 661 31 87 > $
+gen random 296 714 44 88 > $
+gen random 333 767 57 89 > $
+gen random 370 820 70 90 > $
+gen random 407 873 83 91 > $
+gen random 444 926 26 92 > $
+gen random 481 979 39 93 > $
+gen random 518 42 52 94 > $
+gen random 555 95 65 95 > $
+gen random 592 148 78 96 > $
+gen random 629 201 21 97 > $
+gen random 666 254 34 98 > $
+gen random 703 307 47 99 > $
+gen random 740 360 60 100 > $
+gen random 777 413 73 101 > $

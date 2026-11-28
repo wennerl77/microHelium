@@ -63,6 +63,12 @@ class Site extends Model
         return $this->hasMany(Task::class);
     }
 
+    /** @return HasMany<Lab, $this> */
+    public function labs(): HasMany
+    {
+        return $this->hasMany(Lab::class)->orderBy('lab_number');
+    }
+
     /**
      * Routes where this site's judges also handle another site's runs.
      */

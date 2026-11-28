@@ -23,11 +23,24 @@
 
     <div class="bg-card rounded-lg border border-border shadow-sm">
         <div class="p-6 border-b border-border">
-            <h2 class="text-xl font-semibold text-foreground">Tarefas</h2>
-            <p class="text-sm text-muted-foreground">{{ $contest?->name ?? 'Todos os contests' }} &mdash; entrega de balões, impressão e outras tarefas de staff</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xl font-semibold text-foreground">Tarefas</h2>
+                @if(!empty($staffLab))
+                    <span class="px-3 py-1 rounded-lg bg-primary-soft text-primary font-mono text-xs font-semibold">
+                        Lab {{ $staffLab->lab_number }} &mdash; {{ $staffLab->name }}
+                    </span>
+                @endif
+            </div>
+            <p class="text-sm text-muted-foreground mt-1">{{ $contest?->name ?? 'Todos os contests' }} &mdash; entrega de balões, impressão e outras tarefas de staff</p>
         </div>
 
-        <form method="GET" action="{{ route('staff.tasks') }}" class="p-6 border-b border-border grid gap-4 md:grid-cols-5 items-end">
+        @if(!empty($missingLabAssignment))
+            <div role="alert" class="m-6 p-4 rounded-lg border border-warning/40 bg-warning-soft text-warning text-sm">
+                Sua conta de staff ainda não está vinculada a nenhum laboratório (Lab 1, 2 ou 3). Solicite ao administrador para vincular você no Mapa de Labs.
+            </div>
+        @endif
+
+        <form method="GET" action="{{ route('staff.tasks') }}" class="p-6 border-b border-border grid gap-4 md:grid-cols-6 items-end">
             @if($canSwitchContest)
             <div>
                 <label for="tasks-contest" class="block text-sm font-medium text-foreground mb-1">Prova / Contest</label>
@@ -49,6 +62,18 @@
                     <option value="">Todas</option>
                     @foreach($sites as $siteOption)
                         <option value="{{ $siteOption->id }}" @selected($filters['site_id'] === (string) $siteOption->id)>{{ $siteOption->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
+
+            @if(!empty($isAdmin))
+            <div>
+                <label for="tasks-lab" class="block text-sm font-medium text-foreground mb-1">Lab</label>
+                <select id="tasks-lab" name="lab_number" class="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground text-sm">
+                    <option value="">Todos</option>
+                    @foreach([1, 2, 3] as $num)
+                        <option value="{{ $num }}" @selected(($filters['lab_number'] ?? '') === (string) $num)>Lab {{ $num }}</option>
                     @endforeach
                 </select>
             </div>
@@ -88,6 +113,7 @@
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">#</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Prova / Sede</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Lab / PC</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Descricao</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Equipe / Origem</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
@@ -104,6 +130,20 @@
                         <td class="px-4 py-3 text-sm">
                             <div class="font-medium text-foreground">{{ $task->contest->name ?? '-' }}</div>
                             <div class="text-xs text-muted-foreground">{{ $task->site->name ?? '-' }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-sm whitespace-nowrap">
+                            @if($task->lab)
+                                <span class="px-2 py-1 rounded bg-primary-soft text-primary font-mono text-xs font-semibold">
+                                    Lab {{ $task->lab->lab_number }}
+                                    @if($task->pc_number !== null)
+                                        &middot; PC {{ str_pad((string) $task->pc_number, 2, '0', STR_PAD_LEFT) }}
+                                    @else
+                                        &middot; Sem PC
+                                    @endif
+                                </span>
+                            @else
+                                <span class="text-xs text-muted-foreground">Sem lab</span>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-sm">
                             @if($task->color_hex)
@@ -161,7 +201,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-12 text-center text-muted-foreground">Nenhuma tarefa cadastrada</td>
+                        <td colspan="8" class="px-4 py-12 text-center text-muted-foreground">Nenhuma tarefa cadastrada</td>
                     </tr>
                     @endforelse
                 </tbody>

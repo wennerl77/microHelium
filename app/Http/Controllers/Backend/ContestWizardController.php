@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\Language;
+use App\Models\Problem;
 use App\Models\ProblemBank;
+use App\Services\Polygon\LanguageLimitDerivationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -87,7 +90,13 @@ class ContestWizardController extends Controller
      */
     public static function provisionContestScaffolding(int $contestId, array $selectedLanguages): void
     {
-        DB::table('sites')->insert(['contest_id' => $contestId, 'name' => 'Main Site', 'is_active' => true, 'permit_logins' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $site = \App\Models\Site::create([
+            'contest_id' => $contestId,
+            'name' => 'Main Site',
+            'is_active' => true,
+            'permit_logins' => true,
+        ]);
+        \App\Models\Lab::ensureDefaultsForSite($site);
 
         if (empty($selectedLanguages)) {
             $selectedLanguages = \App\Models\Language::DEFAULT_CONTEST_LANGUAGES;
@@ -156,6 +165,11 @@ class ContestWizardController extends Controller
             }
             $letters = range('A', 'Z');
             $colors = [['name' => 'Vermelho', 'hex' => '#EF4444'], ['name' => 'Azul', 'hex' => '#3B82F6'], ['name' => 'Verde', 'hex' => '#22C55E'], ['name' => 'Amarelo', 'hex' => '#EAB308'], ['name' => 'Roxo', 'hex' => '#A855F7'], ['name' => 'Rosa', 'hex' => '#EC4899'], ['name' => 'Laranja', 'hex' => '#F97316'], ['name' => 'Ciano', 'hex' => '#06B6D4'], ['name' => 'Indigo', 'hex' => '#6366F1'], ['name' => 'Teal', 'hex' => '#14B8A6']];
+
+            $limitDerivationService = app(LanguageLimitDerivationService::class);
+            $contestLanguages = Language::where('contest_id', $contestId)
+                ->where('is_active', true)
+                ->get();
 
             $added = 0;
             $sortOrder = $existingCount;
@@ -274,6 +288,18 @@ class ContestWizardController extends Controller
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
+                }
+
+                if ($contestLanguages->isNotEmpty()) {
+                    $problemModel = Problem::find($problemId);
+                    if ($problemModel !== null) {
+                        $derivedLimits = $limitDerivationService->deriveLimits(
+                            $problemModel->time_limit ?? 1,
+                            $problemModel->memory_limit ?? 256,
+                            $contestLanguages
+                        );
+                        $limitDerivationService->applyLimitsToProblem($problemModel, $derivedLimits);
+                    }
                 }
 
                 $added++;

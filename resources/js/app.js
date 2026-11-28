@@ -20,6 +20,7 @@ import { t } from './i18n.js';
 import ContestTimer from './components/ContestTimer.vue';
 import PatoStage from './components/PatoStage.vue';
 import SidebarContestClock from './components/SidebarContestClock.vue';
+import StaffBalloonNotifier from './components/StaffBalloonNotifier.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 
 /*
@@ -78,6 +79,7 @@ const islands = {
     'contest-timer': ContestTimer,
     'pato-stage': PatoStage,
     'sidebar-contest-clock': SidebarContestClock,
+    'staff-balloon-notifier': StaffBalloonNotifier,
     'theme-toggle': ThemeToggle,
 };
 

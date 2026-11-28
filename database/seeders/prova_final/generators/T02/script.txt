@@ -1,0 +1,102 @@
+gen manual 2 1 > $
+gen manual 2 2 > $
+gen manual 2 3 > $
+gen manual 2 200000 > $
+gen manual 1000000000 1 > $
+gen manual 1000000000 2 > $
+gen manual 1000000000 3 > $
+gen manual 1000000000 200000 > $
+gen manual 1000000000 199999 > $
+gen manual 999999999 200000 > $
+gen manual 199999 200000 > $
+gen manual 200000 200000 > $
+gen k_one 1 > $
+gen k_one 2 > $
+gen k_one 3 > $
+gen k_one 4 > $
+gen k_one 5 > $
+gen k_one 6 > $
+gen k_one 7 > $
+gen k_one 8 > $
+gen k_one 9 > $
+gen k_one 10 > $
+gen k_one 11 > $
+gen k_one 12 > $
+gen k_one 13 > $
+gen k_one 14 > $
+gen k_one 15 > $
+gen k_even 7 > $
+gen k_even 14 > $
+gen k_even 21 > $
+gen k_even 28 > $
+gen k_even 35 > $
+gen k_even 42 > $
+gen k_even 49 > $
+gen k_even 56 > $
+gen k_even 63 > $
+gen k_even 70 > $
+gen k_even 77 > $
+gen k_even 84 > $
+gen k_even 91 > $
+gen k_even 98 > $
+gen k_even 105 > $
+gen k_even 112 > $
+gen k_even 119 > $
+gen k_even 126 > $
+gen k_even 133 > $
+gen k_odd 11 > $
+gen k_odd 22 > $
+gen k_odd 33 > $
+gen k_odd 44 > $
+gen k_odd 55 > $
+gen k_odd 66 > $
+gen k_odd 77 > $
+gen k_odd 88 > $
+gen k_odd 99 > $
+gen k_odd 110 > $
+gen k_odd 121 > $
+gen k_odd 132 > $
+gen k_odd 143 > $
+gen k_odd 154 > $
+gen k_odd 165 > $
+gen k_odd 176 > $
+gen k_odd 187 > $
+gen k_odd 198 > $
+gen k_odd 209 > $
+gen n_less_k 13 > $
+gen n_less_k 26 > $
+gen n_less_k 39 > $
+gen n_less_k 52 > $
+gen n_less_k 65 > $
+gen n_less_k 78 > $
+gen n_less_k 91 > $
+gen n_less_k 104 > $
+gen n_less_k 117 > $
+gen n_less_k 130 > $
+gen n_less_k 143 > $
+gen n_less_k 156 > $
+gen n_less_k 169 > $
+gen n_less_k 182 > $
+gen n_less_k 195 > $
+gen random 1360 > $
+gen random 1377 > $
+gen random 1394 > $
+gen random 1411 > $
+gen random 1428 > $
+gen random 1445 > $
+gen random 1462 > $
+gen random 1479 > $
+gen random 1496 > $
+gen random 1513 > $
+gen random 1530 > $
+gen random 1547 > $
+gen random 1564 > $
+gen random 1581 > $
+gen random 1598 > $
+gen random 1615 > $
+gen random 1632 > $
+gen random 1649 > $
+gen random 1666 > $
+gen random 1683 > $
+gen random 1700 > $
+gen random 1717 > $

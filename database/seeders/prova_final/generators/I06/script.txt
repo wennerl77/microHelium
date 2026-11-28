@@ -1,0 +1,102 @@
+gen manual 2 > $
+gen manual 3 > $
+gen manual 6 > $
+gen manual 8 > $
+gen manual 10 > $
+gen manual 15 > $
+gen manual 16 > $
+gen manual 17 > $
+gen manual 18 > $
+gen manual 24 > $
+gen manual 27 > $
+gen manual 30 > $
+gen manual 36 > $
+gen manual 45 > $
+gen manual 64 > $
+gen manual 97 > $
+gen manual 100 > $
+gen manual 128 > $
+gen manual 199 > $
+gen manual 999983 > $
+gen manual 1000003 > $
+gen manual 1000033 > $
+gen manual 1000037 > $
+gen manual 1000000007 > $
+gen manual 1000000009 > $
+gen manual 999999937 > $
+gen manual 999999999989 > $
+gen manual 999999999961 > $
+gen manual 999999999959 > $
+gen manual 499999999979 > $
+gen manual 250000000043 > $
+gen manual 100000000003 > $
+gen manual 99999999977 > $
+gen manual 4 > $
+gen manual 9 > $
+gen manual 25 > $
+gen manual 121 > $
+gen manual 169 > $
+gen manual 994009 > $
+gen manual 9998200081 > $
+gen manual 999918001681 > $
+gen manual 999922001521 > $
+gen manual 999958000441 > $
+gen manual 999966000289 > $
+gen manual 2000006 > $
+gen manual 2000066 > $
+gen manual 999999999958 > $
+gen manual 999999999938 > $
+gen manual 199999999954 > $
+gen manual 2000000014 > $
+gen manual 1999999874 > $
+gen manual 999962000357 > $
+gen manual 999940000819 > $
+gen manual 999985999949 > $
+gen manual 999991998647 > $
+gen manual 99991299973 > $
+gen manual 549755813888 > $
+gen manual 847288609443 > $
+gen manual 762939453125 > $
+gen manual 678223072849 > $
+gen manual 988053892081 > $
+gen manual 991921850317 > $
+gen manual 210 > $
+gen manual 2310 > $
+gen manual 30030 > $
+gen manual 510510 > $
+gen manual 9699690 > $
+gen manual 223092870 > $
+gen manual 6469693230 > $
+gen manual 200560490130 > $
+gen manual 735134400000 > $
+gen manual 1000000000000 > $
+gen manual 720720 > $
+gen manual 3603600 > $
+gen manual 9979200 > $
+gen manual 999999999999 > $
+gen random 200 1000000000000 1 > $
+gen random 1000000000 1000000000000 2 > $
+gen random 200 1000000000000 3 > $
+gen random 1000000000 1000000000000 4 > $
+gen random 200 1000000000000 5 > $
+gen random 1000000000 1000000000000 6 > $
+gen random 200 1000000000000 7 > $
+gen random 1000000000 1000000000000 8 > $
+gen random 200 1000000000000 9 > $
+gen random 1000000000 1000000000000 10 > $
+gen random 200 1000000000000 11 > $
+gen random 1000000000 1000000000000 12 > $
+gen random 200 1000000000000 13 > $
+gen random 1000000000 1000000000000 14 > $
+gen random 200 1000000000000 15 > $
+gen random 1000000000 1000000000000 16 > $
+gen random 200 1000000000000 17 > $
+gen random 1000000000 1000000000000 18 > $
+gen random 200 1000000000000 19 > $
+gen random 1000000000 1000000000000 20 > $
+gen random 200 1000000000000 21 > $
+gen random 1000000000 1000000000000 22 > $
+gen random 200 1000000000000 23 > $
+gen random 1000000000 1000000000000 24 > $
+gen random 200 1000000000000 25 > $
+gen random 1000000000 1000000000000 26 > $

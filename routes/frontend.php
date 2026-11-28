@@ -36,4 +36,5 @@ Route::prefix('backend')->middleware(['auth', 'admin'])->group(function () {
     // EDITOR, e deixar um editor gerenciar a propria membership seria
     // deixar que ele se promova.
     Route::view('/organizations', 'features.organizations')->name('backend.organizations');
+    Route::view('/lab-map', 'features.lab-map')->name('backend.lab-map');
 });

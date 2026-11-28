@@ -3,12 +3,15 @@
 namespace Helium;
 
 use App\Models\Contest;
+use App\Models\Lab;
+use App\Models\LabAssignment;
 use App\Models\Site;
 use App\Support\ProfilePrivacyPolicy;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -132,6 +135,18 @@ class User extends Authenticatable
     public function contest(): BelongsTo
     {
         return $this->belongsTo(Contest::class);
+    }
+
+    /** @return HasMany<Lab, $this> */
+    public function managedLabs(): HasMany
+    {
+        return $this->hasMany(Lab::class, 'staff_id', 'user_id');
+    }
+
+    /** @return HasMany<LabAssignment, $this> */
+    public function labAssignments(): HasMany
+    {
+        return $this->hasMany(LabAssignment::class, 'user_id', 'user_id');
     }
 
     /**

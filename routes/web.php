@@ -674,4 +674,5 @@ require __DIR__.'/frontend_api_icpc.php';
 require __DIR__.'/frontend_api_reports.php';
 require __DIR__.'/frontend_api_judgehosts.php';
 require __DIR__.'/frontend_api_judging_health.php';
+require __DIR__.'/frontend_api_labs.php';
 require __DIR__.'/backend_api_polygon.php';

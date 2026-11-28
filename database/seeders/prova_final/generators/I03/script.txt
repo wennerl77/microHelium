@@ -1,0 +1,102 @@
+gen manual 1 AAA-0000 > $
+gen manual 1 AAA-0099 > $
+gen manual 1 ZZZ-9997 > $
+gen manual 1 AAA-5500 > $
+gen manual 4 @BC-1236 AB[-1236 ABC-/123 ABC-12:3 > $
+gen manual 4 A-B-1236 AB--1236 ABC-1a34 abc-0000 > $
+gen all_valid 1 101 > $
+gen all_invalid 1 102 > $
+gen ascii_junk 1 103 > $
+gen all_valid 1000 104 > $
+gen all_invalid 1000 105 > $
+gen ascii_junk 1000 106 > $
+gen mixed 1000 107 > $
+gen all_valid 2 > $
+gen all_invalid 2 > $
+gen ascii_junk 2 > $
+gen mixed 2 > $
+gen all_valid 5 > $
+gen all_invalid 5 > $
+gen ascii_junk 5 > $
+gen mixed 5 > $
+gen all_valid 10 > $
+gen all_invalid 10 > $
+gen ascii_junk 10 > $
+gen mixed 10 > $
+gen all_valid 25 > $
+gen all_invalid 25 > $
+gen ascii_junk 25 > $
+gen mixed 25 > $
+gen all_valid 50 > $
+gen all_invalid 50 > $
+gen ascii_junk 50 > $
+gen mixed 50 > $
+gen all_valid 100 > $
+gen all_invalid 100 > $
+gen ascii_junk 100 > $
+gen mixed 100 > $
+gen all_valid 250 > $
+gen all_invalid 250 > $
+gen ascii_junk 250 > $
+gen mixed 250 > $
+gen all_valid 500 > $
+gen all_invalid 500 > $
+gen ascii_junk 500 > $
+gen mixed 500 > $
+gen all_valid 750 > $
+gen all_invalid 750 > $
+gen ascii_junk 750 > $
+gen mixed 750 > $
+gen all_valid 999 > $
+gen all_invalid 999 > $
+gen ascii_junk 999 > $
+gen mixed 999 > $
+gen mixed 881 689 > $
+gen mixed 954 702 > $
+gen mixed 30 715 > $
+gen mixed 103 728 > $
+gen mixed 176 741 > $
+gen mixed 249 754 > $
+gen mixed 322 767 > $
+gen mixed 395 780 > $
+gen mixed 468 793 > $
+gen mixed 541 806 > $
+gen mixed 614 819 > $
+gen mixed 687 832 > $
+gen mixed 760 845 > $
+gen mixed 833 858 > $
+gen mixed 906 871 > $
+gen mixed 979 884 > $
+gen mixed 55 897 > $
+gen mixed 128 910 > $
+gen mixed 201 923 > $
+gen mixed 274 936 > $
+gen mixed 347 949 > $
+gen mixed 420 962 > $
+gen mixed 493 975 > $
+gen mixed 566 988 > $
+gen mixed 639 1001 > $
+gen mixed 712 1014 > $
+gen mixed 785 1027 > $
+gen mixed 858 1040 > $
+gen mixed 931 1053 > $
+gen mixed 7 1066 > $
+gen mixed 80 1079 > $
+gen mixed 153 1092 > $
+gen mixed 226 1105 > $
+gen mixed 299 1118 > $
+gen mixed 372 1131 > $
+gen mixed 445 1144 > $
+gen mixed 518 1157 > $
+gen mixed 591 1170 > $
+gen mixed 664 1183 > $
+gen mixed 737 1196 > $
+gen mixed 810 1209 > $
+gen mixed 883 1222 > $
+gen mixed 956 1235 > $
+gen mixed 32 1248 > $
+gen mixed 105 1261 > $
+gen mixed 178 1274 > $
+gen mixed 251 1287 > $
+gen mixed 324 1300 > $
+gen mixed 397 1313 > $

@@ -11,18 +11,21 @@ use App\Models\TestCase;
 use Helium\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database with a demo contest so the app is
-     * usable right after a fresh install (admin login, sample languages,
-     * BOCA-style judging answers, and one site/team to exercise the flow).
+     * Seed the application's database:
+     * - Em produção: importa SOMENTE a Fase Final da Maratona Turing 2026
+     *   (sem Demo Contest, sem contas de teste nem bancos genéricos).
+     * - Em DEV/local: cria Demo Contest, admin, contas demo, bancos extras e a Fase Final.
      */
     public function run(): void
     {
         if (app()->environment('production')) {
-            $this->command?->warn('Skipping demo data: DatabaseSeeder creates accounts with well-known default passwords and must not run in production.');
+            $this->command?->info('Ambiente de produção: importando somente a Fase Final da Maratona Turing 2026.');
+            $this->call(ProvaFinalSeeder::class);
 
             return;
         }
@@ -92,6 +95,7 @@ class DatabaseSeeder extends Seeder
         $this->seedDemoProblems($contest);
 
         $this->call(AdminSeeder::class);
+        $this->call(StaffLabSeeder::class);
 
         User::firstOrCreate(
             ['username' => 'judge1'],
@@ -122,6 +126,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ProblemBankSeeder::class,
             BrazilianProblemsSeeder::class,
+            ProvaFinalSeeder::class,
         ]);
     }
 
@@ -182,17 +187,8 @@ class DatabaseSeeder extends Seeder
                 $inputRelative = "problems/{$contest->id}/{$problem->basename}/input/{$number}";
                 $outputRelative = "problems/{$contest->id}/{$problem->basename}/output/{$number}";
 
-                $inputPath = storage_path("app/{$inputRelative}");
-                $outputPath = storage_path("app/{$outputRelative}");
-
-                foreach ([$inputPath, $outputPath] as $path) {
-                    if (!is_dir(dirname($path))) {
-                        mkdir(dirname($path), 0755, true);
-                    }
-                }
-
-                file_put_contents($inputPath, $case['input']);
-                file_put_contents($outputPath, $case['output']);
+                Storage::disk('local')->put($inputRelative, $case['input']);
+                Storage::disk('local')->put($outputRelative, $case['output']);
 
                 TestCase::updateOrCreate(
                     ['problem_id' => $problem->id, 'number' => $number],

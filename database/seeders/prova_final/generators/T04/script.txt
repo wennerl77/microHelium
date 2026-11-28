@@ -1,0 +1,102 @@
+gen sym 1 2 0 > $
+gen sym 500 200000 0 > $
+gen sym 500 200000 1 > $
+gen sym 500 200000 2 > $
+gen sym 500 200000 3 > $
+gen sym 500 199999 4 > $
+gen sym 500 199999 5 > $
+gen sym 500 199999 6 > $
+gen sym 500 199999 7 > $
+gen random 500 200000 > $
+gen sym 2 4 0 > $
+gen sym 2 6 1 > $
+gen sym 2 8 2 > $
+gen sym 2 10 3 > $
+gen sym 2 13 4 > $
+gen sym 2 15 5 > $
+gen sym 2 17 6 > $
+gen sym 2 19 7 > $
+gen sym 3 4 0 > $
+gen sym 3 6 1 > $
+gen sym 3 8 2 > $
+gen sym 3 10 3 > $
+gen sym 3 13 4 > $
+gen sym 3 15 5 > $
+gen sym 3 17 6 > $
+gen sym 3 19 7 > $
+gen sym 4 4 0 > $
+gen sym 4 6 1 > $
+gen sym 4 8 2 > $
+gen sym 4 10 3 > $
+gen sym 4 13 4 > $
+gen sym 4 15 5 > $
+gen sym 4 17 6 > $
+gen sym 4 19 7 > $
+gen sym 10 4 0 > $
+gen sym 10 6 1 > $
+gen sym 10 8 2 > $
+gen sym 10 10 3 > $
+gen sym 10 13 4 > $
+gen sym 10 15 5 > $
+gen sym 10 17 6 > $
+gen sym 10 19 7 > $
+gen sym 50 4 0 > $
+gen sym 50 6 1 > $
+gen sym 50 8 2 > $
+gen sym 50 10 3 > $
+gen sym 50 13 4 > $
+gen sym 50 15 5 > $
+gen sym 50 17 6 > $
+gen sym 50 19 7 > $
+gen sym 200 4 0 > $
+gen sym 200 6 1 > $
+gen sym 200 8 2 > $
+gen sym 200 10 3 > $
+gen sym 200 13 4 > $
+gen sym 200 15 5 > $
+gen sym 200 17 6 > $
+gen sym 200 19 7 > $
+gen random 338 115926 > $
+gen random 369 117923 > $
+gen random 400 119920 > $
+gen random 431 121917 > $
+gen random 462 123914 > $
+gen random 493 125911 > $
+gen random 34 127908 > $
+gen random 65 129905 > $
+gen random 96 131902 > $
+gen random 127 133899 > $
+gen random 158 135896 > $
+gen random 189 137893 > $
+gen random 220 139890 > $
+gen random 251 141887 > $
+gen random 282 143884 > $
+gen random 313 145881 > $
+gen random 344 147878 > $
+gen random 375 149875 > $
+gen random 406 151872 > $
+gen random 437 153869 > $
+gen random 468 155866 > $
+gen random 499 157863 > $
+gen random 40 159860 > $
+gen random 71 161857 > $
+gen random 102 163854 > $
+gen random 133 165851 > $
+gen random 164 167848 > $
+gen random 195 169845 > $
+gen random 226 171842 > $
+gen random 257 173839 > $
+gen random 288 175836 > $
+gen random 319 177833 > $
+gen random 350 179830 > $
+gen random 381 181827 > $
+gen random 412 183824 > $
+gen random 443 185821 > $
+gen random 474 187818 > $
+gen random 15 189815 > $
+gen random 46 191812 > $
+gen random 77 193809 > $
+gen random 108 195806 > $
+gen random 139 197803 > $
+gen random 170 199800 > $
+gen random 201 1897 > $

@@ -19,6 +19,7 @@ const pages = {
     // Issue #401. Polygon - Autoria e Calibracao de Problemas.
     'polygon-dashboard': () => import('./PolygonDashboard.vue'),
     'polygon-workspace': () => import('./PolygonWorkspace.vue'),
+    'lab-map': () => import('./LabMap.vue'),
 };
 export async function mountFeaturePages() {
     for (const element of document.querySelectorAll('[data-feature-page]')) {

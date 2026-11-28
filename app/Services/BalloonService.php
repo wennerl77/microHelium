@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\LabAssignment;
 use App\Models\Problem;
 use App\Models\Run;
 use App\Models\Task;
@@ -75,9 +76,16 @@ class BalloonService
             // and collide on the unique (contest_id, site_id, task_number).
             Task::where('contest_id', $contest->id)->where('site_id', $siteId)->lockForUpdate()->get();
 
+            $assignment = LabAssignment::query()
+                ->where('site_id', $siteId)
+                ->where('user_id', $run->user_id)
+                ->first();
+
             return Task::create([
                 'contest_id' => $contest->id,
                 'site_id' => $siteId,
+                'lab_id' => $assignment?->lab_id,
+                'pc_number' => $assignment?->pc_number,
                 'user_id' => $run->user_id,
                 'problem_id' => $problem->id,
                 'task_number' => Task::getNextTaskNumber($contest->id, $siteId),

@@ -39,19 +39,35 @@ class ExamScheduleTest extends TestCase
         $this->assertSame(3, ExamTemplate::count());
         $n2 = ExamTemplate::where('code', 'N2')->first();
         $this->assertSame(
-            ['I03', 'T01', 'T02', 'I04', 'T03', 'T04', 'I07', 'I09', 'G01', 'G04', 'G05', 'G06'],
+            ['I03', 'T01', 'I04', 'T02', 'I07', 'I09', 'T03', 'T04', 'G01', 'G04', 'G05', 'G06'],
             $n2->problems->pluck('code')->all()
         );
-        $this->assertSame(180, $n2->duration);
+        $this->assertSame(300, $n2->duration);
     }
 
-    public function test_seeder_does_not_overwrite_ui_edits(): void
+    public function test_seeder_upgrades_legacy_prova1_template_without_overwriting_ui_edits(): void
     {
         $this->seedBank();
+        $ids = ProblemBank::pluck('id', 'code');
+
+        // Simula assinatura legada exata da Prova 1 em N2 (180 min + ordem antiga)
+        $n2 = ExamTemplate::where('code', 'N2')->firstOrFail();
+        $n2->update(['duration' => 180]);
+        $n2->problems()->detach();
+        foreach (['I03', 'T01', 'T02', 'I04', 'T03', 'T04', 'I07', 'I09', 'G01', 'G04', 'G05', 'G06'] as $i => $code) {
+            $n2->problems()->attach($ids[$code], ['position' => $i + 1]);
+        }
+
+        // Edição manual da UI em N1 deve permanecer intacta
         ExamTemplate::where('code', 'N1')->update(['duration' => 90]);
         $this->seed(ExamTemplateSeeder::class);
 
         $this->assertSame(90, ExamTemplate::where('code', 'N1')->value('duration'));
+        $this->assertSame(300, ExamTemplate::where('code', 'N2')->value('duration'));
+        $this->assertSame(
+            ['I03', 'T01', 'I04', 'T02', 'I07', 'I09', 'T03', 'T04', 'G01', 'G04', 'G05', 'G06'],
+            ExamTemplate::where('code', 'N2')->firstOrFail()->problems->pluck('code')->all()
+        );
     }
 
     public function test_seeder_fails_when_bank_is_missing_problems(): void
@@ -97,10 +113,10 @@ class ExamScheduleTest extends TestCase
         $this->assertTrue((bool) $userA->is_enabled);
 
         $contest = Contest::where('exam_template_id', $template->id)->firstOrFail();
-        $this->assertSame(180, (int) $contest->duration);
+        $this->assertSame(300, (int) $contest->duration);
         $this->assertTrue($contest->is_active);
         $this->assertSame(
-            ['I03', 'T01', 'T02', 'I04', 'T03', 'T04', 'I07', 'I09', 'G01', 'G04', 'G05', 'G06'],
+            ['I03', 'T01', 'I04', 'T02', 'I07', 'I09', 'T03', 'T04', 'G01', 'G04', 'G05', 'G06'],
             $contest->problems->pluck('basename')->map('strtoupper')->all()
         );
         $this->assertSame(['A', 'B', 'C'], array_slice($contest->problems->pluck('short_name')->all(), 0, 3));
@@ -167,7 +183,7 @@ class ExamScheduleTest extends TestCase
         ])->assertRedirect();
 
         $contest = Contest::where('exam_template_id', $template->id)->first();
-        $this->assertSame(180, (int) $contest->duration);
+        $this->assertSame(300, (int) $contest->duration);
         $this->assertSame(12, $contest->problems()->count());
         $this->assertSame(1, $template->fresh()->problems()->count());
     }
@@ -556,7 +572,7 @@ class ExamScheduleTest extends TestCase
 
         // Template original permanece inalterado
         $template->refresh();
-        $this->assertSame(180, (int) $template->duration);
+        $this->assertSame(300, (int) $template->duration);
         $this->assertSame(60, (int) $template->freeze_minutes);
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\ContestLog;
+use App\Models\LabAssignment;
 use App\Models\Task;
 use App\Services\RunSubmissionService;
 use Illuminate\Http\RedirectResponse;
@@ -87,9 +88,16 @@ class PrintRequestController extends Controller
             // requests must not compute the same MAX(task_number)+1.
             Task::where('contest_id', $contest->id)->where('site_id', $siteId)->lockForUpdate()->get();
 
+            $assignment = LabAssignment::query()
+                ->where('site_id', $siteId)
+                ->where('user_id', $user->user_id)
+                ->first();
+
             return Task::create([
                 'contest_id' => $contest->id,
                 'site_id' => $siteId,
+                'lab_id' => $assignment?->lab_id,
+                'pc_number' => $assignment?->pc_number,
                 'user_id' => $user->user_id,
                 'task_number' => Task::getNextTaskNumber($contest->id, $siteId),
                 'description' => $this->description($request->input('description'), $filename),

@@ -1,0 +1,102 @@
+gen all_a 3 1 > $
+gen anti_slice 3 2 > $
+gen two_occurrences_only 3 3 > $
+gen all_a 500000 4 > $
+gen anti_slice 500000 5 > $
+gen border_chain 500000 6 > $
+gen thue_morse 500000 7 > $
+gen two_occurrences_only 500000 8 > $
+gen two_occurrences_only 499999 9 > $
+gen random 500000 2 10 > $
+gen random 500000 26 11 > $
+gen all_a 5 6 > $
+gen anti_slice 5 6 > $
+gen border_chain 5 6 > $
+gen thue_morse 5 6 > $
+gen two_occurrences_only 5 6 > $
+gen all_a 17 18 > $
+gen anti_slice 17 18 > $
+gen border_chain 17 18 > $
+gen thue_morse 17 18 > $
+gen two_occurrences_only 17 18 > $
+gen all_a 25 3 > $
+gen anti_slice 25 3 > $
+gen border_chain 25 3 > $
+gen thue_morse 25 3 > $
+gen two_occurrences_only 25 3 > $
+gen all_a 100 9 > $
+gen anti_slice 100 9 > $
+gen border_chain 100 9 > $
+gen thue_morse 100 9 > $
+gen two_occurrences_only 100 9 > $
+gen all_a 1000 12 > $
+gen anti_slice 1000 12 > $
+gen border_chain 1000 12 > $
+gen thue_morse 1000 12 > $
+gen two_occurrences_only 1000 12 > $
+gen all_a 10000 19 > $
+gen anti_slice 10000 19 > $
+gen border_chain 10000 19 > $
+gen thue_morse 10000 19 > $
+gen two_occurrences_only 10000 19 > $
+gen all_a 50000 22 > $
+gen anti_slice 50000 22 > $
+gen border_chain 50000 22 > $
+gen thue_morse 50000 22 > $
+gen two_occurrences_only 50000 22 > $
+gen all_a 200000 16 > $
+gen anti_slice 200000 16 > $
+gen border_chain 200000 16 > $
+gen thue_morse 200000 16 > $
+gen two_occurrences_only 200000 16 > $
+gen all_a 499998 2 > $
+gen anti_slice 499998 2 > $
+gen border_chain 499998 2 > $
+gen thue_morse 499998 2 > $
+gen two_occurrences_only 499998 2 > $
+gen random 280044 3 56 > $
+gen random 285043 4 57 > $
+gen random 290042 5 58 > $
+gen random 295041 6 59 > $
+gen random 300040 2 60 > $
+gen random 305039 3 61 > $
+gen random 310038 4 62 > $
+gen random 315037 5 63 > $
+gen random 320036 6 64 > $
+gen random 325035 2 65 > $
+gen random 330034 3 66 > $
+gen random 335033 4 67 > $
+gen random 340032 5 68 > $
+gen random 345031 6 69 > $
+gen random 350030 2 70 > $
+gen random 355029 3 71 > $
+gen random 360028 4 72 > $
+gen random 365027 5 73 > $
+gen random 370026 6 74 > $
+gen random 375025 2 75 > $
+gen random 380024 3 76 > $
+gen random 385023 4 77 > $
+gen random 390022 5 78 > $
+gen random 395021 6 79 > $
+gen random 400020 2 80 > $
+gen random 405019 3 81 > $
+gen random 410018 4 82 > $
+gen random 415017 5 83 > $
+gen random 420016 6 84 > $
+gen random 425015 2 85 > $
+gen random 430014 3 86 > $
+gen random 435013 4 87 > $
+gen random 440012 5 88 > $
+gen random 445011 6 89 > $
+gen random 450010 2 90 > $
+gen random 455009 3 91 > $
+gen random 460008 4 92 > $
+gen random 465007 5 93 > $
+gen random 470006 6 94 > $
+gen random 475005 2 95 > $
+gen random 480004 3 96 > $
+gen random 485003 4 97 > $
+gen random 490002 5 98 > $
+gen random 495001 6 99 > $
+gen random 100 2 100 > $
+gen random 5099 3 101 > $
